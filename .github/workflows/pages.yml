@@ -32,7 +32,9 @@ jobs:
           mkdir -p _site/assets
           cp index.html styles.css game.js cloud.js manifest.webmanifest sw.js _site/
           cp assets/icon.svg _site/assets/
-          jq -n --arg url "$SUPABASE_URL" --arg key "$SUPABASE_ANON_KEY" '{supabaseUrl:$url,supabaseAnonKey:$key}' | sed 's/^/window.MIROTAG_CONFIG = Object.freeze(/; s/$/);/' > _site/config.js
+          CONFIG_JSON=$(jq -cn --arg url "$SUPABASE_URL" --arg key "$SUPABASE_ANON_KEY" '{supabaseUrl:$url,supabaseAnonKey:$key}')
+          printf 'window.MIROTAG_CONFIG = Object.freeze(%s);\n' "$CONFIG_JSON" > _site/config.js
+          node --check _site/config.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
