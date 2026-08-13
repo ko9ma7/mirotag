@@ -5,8 +5,17 @@ create table if not exists public.profiles (
   nickname text not null check (char_length(nickname) between 2 and 12),
   avatar_url text,
   player_color text not null default '#a7f432' check (player_color ~ '^#[0-9a-fA-F]{6}$'),
+  points integer not null default 0 check (points >= 0),
+  owned_items text[] not null default '{}',
+  equipped_skills jsonb not null default '{"runner":"","tagger":""}'::jsonb,
+  economy_updated_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles add column if not exists points integer not null default 0 check (points >= 0);
+alter table public.profiles add column if not exists owned_items text[] not null default '{}';
+alter table public.profiles add column if not exists equipped_skills jsonb not null default '{"runner":"","tagger":""}'::jsonb;
+alter table public.profiles add column if not exists economy_updated_at timestamptz not null default now();
 
 create table if not exists public.game_records (
   id uuid primary key default gen_random_uuid(),

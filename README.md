@@ -19,10 +19,14 @@ node scripts/check.mjs
 ## 제공 기능
 
 - 모바일 조이스틱, 질주, 전체 지도와 키보드 조작
+- 소형 2명부터 초대형 12명까지 선택 가능한 매 판 랜덤 미로
+- 실제 참가자 수에 맞춘 AI 자동 보충과 사람 술래 우선 배정
+- 시작 5초 보호 시간과 화면에 맞게 축소되는 출구 포함 전체 지도
 - 도망자·추격자 역할과 프로필 이미지 표시
 - 6자리 친구방 코드, 실시간 참가자와 위치 동기화
 - 기기 우선 저장, 익명 인증, 선택적 이메일 연결
 - 주간 최고 점수 랭킹과 플레이·탈출 기록
+- 플레이 포인트 지갑, 영구 색상 해금, 도망자·술래 전용 스킬 상점
 - PWA 설치와 오프라인 앱 셸
 - GitHub Actions 자동 배포
 - 안전영역, 가로모드, 키보드 포커스, 모션 감소 지원
@@ -42,6 +46,8 @@ node scripts/check.mjs
 
 anon key는 브라우저에 공개되는 키이며, 데이터 보호는 [`supabase/schema.sql`](supabase/schema.sql)의 RLS 정책이 담당합니다. `service_role` 키는 절대 브라우저나 GitHub Pages에 넣지 마세요.
 
+기존 Supabase 프로젝트를 사용 중이라면 이번 버전의 `schema.sql`을 다시 실행하세요. 포인트, 구매 품목, 역할별 장착 스킬을 여러 기기에서 이어가기 위한 컬럼이 안전하게 추가됩니다.
+
 ## GitHub Pages 배포
 
 저장소의 `Settings → Pages → Build and deployment`에서 Source를 `GitHub Actions`로 선택합니다. 이후 `main` 브랜치에 푸시할 때 [`.github/workflows/pages.yml`](.github/workflows/pages.yml)이 정적 파일과 설정을 배포합니다.
@@ -52,6 +58,7 @@ anon key는 브라우저에 공개되는 키이며, 데이터 보호는 [`supaba
 index.html                 화면과 접근성 구조
 styles.css                반응형 디자인 시스템
 game.js                   프로필, 로컬 저장, 친구방, 게임 루프
+game-rules.js             맵 규모와 정원·술래 배정 규칙
 cloud.js                  Supabase 인증·DB·Storage·Realtime 어댑터
 config.js                 로컬 공개 설정
 manifest.webmanifest      PWA 메타데이터

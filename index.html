@@ -28,6 +28,8 @@
       <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 5 13 3h-2L9.5 5H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4.5Z" /><circle cx="12" cy="12" r="4" /></symbol>
       <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></symbol>
       <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" /></symbol>
+      <symbol id="i-shop" viewBox="0 0 24 24"><path d="M3 9h18M5 9v11h14V9M4 4h16l1 5H3l1-5ZM9 20v-6h6v6" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></symbol>
     </svg>
 
     <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -39,6 +41,7 @@
           <span><strong>미로태그</strong><small>RUN · HIDE · TAG</small></span>
         </a>
         <div class="header-actions">
+          <button id="walletButton" class="wallet-pill" type="button" aria-label="상점 열기"><svg><use href="#i-shop" /></svg><strong id="walletPoints">0</strong><span>P</span></button>
           <button id="installButton" class="quiet-button" type="button" hidden>앱 설치</button>
           <span id="syncStatus" class="sync-pill"><i></i><span>이 기기에 저장 중</span></span>
           <button id="profileButton" class="avatar-button" type="button" aria-label="내 프로필 열기">
@@ -103,6 +106,11 @@
                 <p>방 코드를 만들고 친구에게 보내세요. 최대 8명이 한 미로에서 만나요.</p>
                 <button id="createRoomButton" class="wide-secondary" type="button">새 방 만들기</button>
               </article>
+              <article class="shop-card surface-card">
+                <div class="card-title-row"><div><span class="card-kicker">POINT SHOP</span><h3>플레이 보상 상점</h3></div><svg class="outline-icon"><use href="#i-shop" /></svg></div>
+                <p>색상과 역할별 스킬을 해금하고 다음 판에 장착하세요.</p>
+                <button id="openShopButton" class="wide-secondary" type="button">상점 둘러보기</button>
+              </article>
             </div>
           </section>
 
@@ -125,6 +133,7 @@
             <div id="touchStick" class="touch-stick" aria-label="이동 조이스틱"><div id="touchKnob"></div></div>
             <div class="game-actions">
               <button id="mapButton" type="button"><svg><use href="#i-map" /></svg><span>지도</span><small id="mapCount">2</small></button>
+              <button id="skillButton" type="button"><svg><use href="#i-shield" /></svg><span id="skillLabel">스킬</span><small id="skillCount">1</small></button>
               <button id="boostButton" class="boost" type="button"><svg><use href="#i-bolt" /></svg><span>질주</span></button>
             </div>
           </div>
@@ -134,10 +143,22 @@
       <nav class="bottom-nav" aria-label="주요 메뉴">
         <a href="#home" class="active"><svg><use href="#i-home" /></svg><span>홈</span></a>
         <button id="navPlayButton" type="button"><span class="nav-play"><svg><use href="#i-play" /></svg></span><span>플레이</span></button>
-        <a href="#rankingSection"><svg><use href="#i-trophy" /></svg><span>랭킹</span></a>
+        <button id="navShopButton" type="button"><svg><use href="#i-shop" /></svg><span>상점</span></button>
         <button id="navProfileButton" type="button"><svg><use href="#i-user" /></svg><span>프로필</span></button>
       </nav>
     </div>
+
+    <dialog id="modeDialog" class="sheet-dialog">
+      <form id="modeForm" class="dialog-card">
+        <div class="dialog-head"><div><p class="eyebrow">GAME SETUP</p><h2>연습 게임 설정</h2></div><button class="close-button" type="button" data-close-dialog aria-label="닫기"><svg><use href="#i-x" /></svg></button></div>
+        <p class="dialog-description">맵 크기에 맞춰 AI가 빈자리를 채웁니다. 모든 미로는 매 판 새롭게 생성돼요.</p>
+        <fieldset class="option-field"><legend>맵 크기와 정원</legend><div id="practiceSizeOptions" class="size-options"></div></fieldset>
+        <label class="field-label" for="practiceRoleSelect">내 역할</label>
+        <select id="practiceRoleSelect" class="text-input"><option value="runner">도망자</option><option value="tagger">술래</option><option value="random">무작위</option></select>
+        <div id="practiceSummary" class="setup-summary"></div>
+        <button class="primary-button wide-button" type="submit">랜덤 미로 시작</button>
+      </form>
+    </dialog>
 
     <dialog id="profileDialog" class="sheet-dialog">
       <form id="profileForm" method="dialog" class="dialog-card">
@@ -172,6 +193,7 @@
       <div class="dialog-card room-dialog-card">
         <div class="dialog-head"><div><p class="eyebrow">PLAY TOGETHER</p><h2>친구와 같이하기</h2></div><button class="close-button" data-close-dialog aria-label="닫기"><svg><use href="#i-x" /></svg></button></div>
         <div id="roomChoice" class="room-choice">
+          <fieldset class="option-field"><legend>만들 방의 맵 크기</legend><div id="roomSizeOptions" class="size-options"></div></fieldset>
           <button id="makeRoomButton" class="room-option" type="button"><svg><use href="#i-users" /></svg><span><strong>새 방 만들기</strong><small>내가 방장이 되어 친구를 초대해요</small></span><svg><use href="#i-arrow" /></svg></button>
           <div class="or-line"><span>또는</span></div>
           <form id="joinRoomForm"><label class="field-label" for="roomCodeInput">친구에게 받은 방 코드</label><div class="code-row"><input id="roomCodeInput" class="text-input" inputmode="text" maxlength="6" autocomplete="off" placeholder="예: RUN247" /><button type="submit">입장</button></div></form>
@@ -187,10 +209,20 @@
       </div>
     </dialog>
 
+    <dialog id="shopDialog" class="shop-dialog">
+      <div class="dialog-card shop-dialog-card">
+        <div class="dialog-head"><div><p class="eyebrow">POINT SHOP</p><h2>미로 상점</h2></div><button class="close-button" type="button" data-close-dialog aria-label="닫기"><svg><use href="#i-x" /></svg></button></div>
+        <div class="shop-balance"><span>사용 가능한 포인트</span><strong><span id="shopPoints">0</span>P</strong></div>
+        <div class="shop-tabs" role="tablist" aria-label="상점 분류"><button class="active" data-shop-tab="runner" type="button">도망자 스킬</button><button data-shop-tab="tagger" type="button">술래 스킬</button><button data-shop-tab="color" type="button">색상</button></div>
+        <div id="shopList" class="shop-list"></div>
+        <p class="shop-note">구매한 스킬은 영구 보유하며 역할별로 하나를 장착할 수 있어요.</p>
+      </div>
+    </dialog>
+
     <dialog id="resultDialog" class="result-dialog">
       <div class="result-card">
         <span id="resultKicker" class="card-kicker">ESCAPED!</span><h2 id="resultTitle">멋지게 탈출했어요</h2><p id="resultSummary">미로를 빠져나왔습니다.</p>
-        <div class="result-score"><span>이번 점수</span><strong id="resultScore">+0</strong></div>
+        <div class="result-score"><span>이번 점수</span><strong id="resultScore">+0</strong><small id="resultPoints">지갑 +0P</small></div>
         <div class="result-actions"><button id="playAgainButton" class="primary-button" type="button">한 판 더</button><button id="resultHomeButton" class="secondary-button" type="button">홈으로</button></div>
       </div>
     </dialog>

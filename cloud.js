@@ -49,6 +49,20 @@ export class CloudStore {
     return data;
   }
 
+  async loadEconomy() {
+    if (!this.user) return null;
+    const { data, error } = await this.client.from("profiles").select("points, owned_items, equipped_skills, economy_updated_at").eq("id", this.user.id).maybeSingle();
+    if (error) throw error;
+    return data ? { balance: data.points || 0, owned: data.owned_items || [], equipped: data.equipped_skills || { runner: "", tagger: "" }, updatedAt: data.economy_updated_at || "" } : null;
+  }
+
+  async saveEconomy(economy) {
+    if (!this.user) return null;
+    const { data, error } = await this.client.from("profiles").update({ points: economy.balance, owned_items: economy.owned, equipped_skills: economy.equipped, economy_updated_at: economy.updatedAt }).eq("id", this.user.id).select().single();
+    if (error) throw error;
+    return data;
+  }
+
   async uploadAvatar(file) {
     if (!this.user) return null;
     const extension = (file.type.split("/")[1] || "webp").replace("jpeg", "jpg");
