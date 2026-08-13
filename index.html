@@ -2,288 +2,201 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>미로 술래잡기 웹서비스</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#07170f" />
+    <meta name="description" content="친구들과 함께 즐기는 모바일 미로 술래잡기 게임, 미로태그" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>미로태그 | 친구들과 달리는 술래잡기</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="app">
-      <section class="game-shell" aria-label="미로 술래잡기 게임">
-        <header class="topbar">
-          <div class="brand">
-            <p>Maze Tag</p>
-            <h1>미로 술래잡기</h1>
-          </div>
+    <svg class="svg-sprite" aria-hidden="true">
+      <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z" /></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4" /></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1v-9Z" /></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8h16v-8M12 16V3m0 0L7 8m5-5 5 5" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.16.38.37.73.6 1 .3.34.68.55 1.1.6h.09v4h-.09a1.7 1.7 0 0 0-1.7.4Z" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 5 13 3h-2L9.5 5H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4.5Z" /><circle cx="12" cy="12" r="4" /></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" /></symbol>
+    </svg>
 
-          <div class="status-strip" aria-label="게임 상태">
-            <div><span>모드</span><strong id="modeLabel">연습</strong></div>
-            <div><span>상태</span><strong id="stateLabel">대기</strong></div>
-            <div><span>지도</span><strong id="mapCountLabel">3회</strong></div>
-            <div><span>인원</span><strong id="runnerLabel">18명</strong></div>
-            <div><span>시간</span><strong id="timerLabel">300초</strong></div>
-            <div><span>포인트</span><strong id="pointLabel">게스트</strong></div>
-          </div>
+    <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
 
-          <nav class="top-actions" aria-label="서비스 메뉴">
-            <button id="helpButton" class="icon-button" type="button" title="게임 규칙">?</button>
-            <button id="rankingButton" class="icon-button" type="button" title="랭킹">순</button>
-            <button id="shopButton" class="icon-button" type="button" title="상점">상</button>
-            <button id="adminButton" class="icon-button" type="button" title="관리자">관</button>
-            <button id="accountButton" class="account-button" type="button">회원가입/로그인</button>
-          </nav>
-        </header>
+    <div id="app" class="app-shell">
+      <header class="app-header">
+        <a class="brand" href="#home" aria-label="미로태그 홈">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>미로태그</strong><small>RUN · HIDE · TAG</small></span>
+        </a>
+        <div class="header-actions">
+          <button id="installButton" class="quiet-button" type="button" hidden>앱 설치</button>
+          <span id="syncStatus" class="sync-pill"><i></i><span>이 기기에 저장 중</span></span>
+          <button id="profileButton" class="avatar-button" type="button" aria-label="내 프로필 열기">
+            <img id="headerAvatar" alt="" hidden />
+            <span id="headerInitial">나</span>
+          </button>
+        </div>
+      </header>
 
-        <div class="canvas-wrap">
-          <div id="threeLayer" class="three-layer" aria-hidden="true"></div>
-          <canvas id="gameCanvas" width="1280" height="720" aria-label="게임 화면"></canvas>
-
-          <section id="modePanel" class="mode-panel" aria-label="게임 모드 선택">
-            <div class="mode-heading">
-              <p>Game Mode</p>
-              <h2>어떤 방식으로 탈출할까요?</h2>
+      <main>
+        <section id="homeView" class="view home-view" aria-labelledby="heroTitle">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <p class="eyebrow"><span></span> 친구를 부르고, 출구까지 달려요</p>
+              <h1 id="heroTitle">오늘은 누가<br /><em>술래</em>가 될까?</h1>
+              <p class="hero-description">짧고 박진감 넘치는 미로 술래잡기. 방 코드를 나누면 PC와 모바일 어디서든 함께 달릴 수 있어요.</p>
+              <div class="hero-actions">
+                <button id="quickStartButton" class="primary-button" type="button">
+                  <svg><use href="#i-play" /></svg><span>바로 연습하기</span>
+                </button>
+                <button id="openRoomButton" class="secondary-button" type="button">
+                  <svg><use href="#i-users" /></svg><span>친구와 하기</span>
+                </button>
+              </div>
+              <div class="trust-row" role="group" aria-label="게임 특징">
+                <span>설치 없이 시작</span><span>한 판 2분</span><span>모바일 조작</span>
+              </div>
             </div>
-            <div class="mode-grid">
-              <button class="mode-card active" type="button" data-mode="practice">
-                <strong>연습모드</strong>
-                <span>술래 없이 미로, 시야, 포털 위치 감각을 익힙니다.</span>
-              </button>
-              <button class="mode-card" type="button" data-mode="ai">
-                <strong>AI 술래전</strong>
-                <span>컴퓨터 술래가 출구를 지키고 도망자를 추적합니다.</span>
-              </button>
-              <button class="mode-card" type="button" data-mode="survival">
-                <strong>생존전</strong>
-                <span>더 넓은 맵, 더 빠른 술래, 탈출 순위 포인트 경쟁.</span>
-              </button>
-              <button class="mode-card" type="button" data-mode="pvp">
-                <strong>사람 대 사람</strong>
-                <span>실시간 서버 연결 전 로컬 규칙 시뮬레이션입니다.</span>
-              </button>
+
+            <div class="hero-stage" role="img" aria-label="라임색 도망자와 코랄색 추격자가 미로에서 대결하는 게임 미리보기">
+              <div class="stage-grid" aria-hidden="true"></div>
+              <div class="role-card runner-card">
+                <span class="role-label">RUNNER</span>
+                <div class="character runner"><i class="head"></i><i class="body"></i><i class="leg l"></i><i class="leg r"></i></div>
+                <strong>도망자</strong><small>숨고, 달리고, 탈출!</small>
+              </div>
+              <div class="versus" aria-hidden="true">VS</div>
+              <div class="role-card tagger-card">
+                <span class="role-label">TAGGER</span>
+                <div class="character tagger"><i class="head"></i><i class="body"></i><i class="leg l"></i><i class="leg r"></i></div>
+                <strong>추격자</strong><small>길을 읽고, 모두 태그!</small>
+              </div>
+              <div class="route-line" aria-hidden="true"></div>
+              <div class="stage-chip chip-one">출구 발견</div><div class="stage-chip chip-two">12m 접근 중</div>
+            </div>
+          </div>
+
+          <section class="dashboard-section" aria-labelledby="todayTitle">
+            <div class="section-heading"><div><p class="eyebrow">MY BASE</p><h2 id="todayTitle">오늘의 플레이</h2></div><button id="shareGameButton" class="text-button" type="button"><svg><use href="#i-share" /></svg>게임 공유</button></div>
+            <div class="dashboard-grid">
+              <article class="mission-card feature-card">
+                <div><span class="card-kicker">DAILY MISSION</span><h3>출구까지 한 번<br />살아서 도착하기</h3><p>완료하면 보너스 120점을 받아요.</p></div>
+                <div class="progress-ring" role="progressbar" aria-label="오늘 미션 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="missionProgress">0</span><small>%</small></div>
+                <button id="missionStartButton" class="card-action" type="button">미션 시작 <svg><use href="#i-arrow" /></svg></button>
+              </article>
+              <article class="stats-card surface-card">
+                <div class="card-title-row"><div><span class="card-kicker">MY RECORD</span><h3>내 기록</h3></div><svg class="outline-icon"><use href="#i-trophy" /></svg></div>
+                <dl class="stats-list"><div><dt>최고 점수</dt><dd id="bestScore">0</dd></div><div><dt>탈출 성공</dt><dd><span id="escapeCount">0</span>회</dd></div><div><dt>플레이</dt><dd><span id="playCount">0</span>판</dd></div></dl>
+              </article>
+              <article class="friends-card surface-card">
+                <div class="card-title-row"><div><span class="card-kicker">FRIEND ROOM</span><h3>같이하면 더 재밌어요</h3></div><svg class="outline-icon"><use href="#i-users" /></svg></div>
+                <p>방 코드를 만들고 친구에게 보내세요. 최대 8명이 한 미로에서 만나요.</p>
+                <button id="createRoomButton" class="wide-secondary" type="button">새 방 만들기</button>
+              </article>
             </div>
           </section>
 
-          <div class="game-overlay top-left">
-            <strong id="playerTag">U01</strong>
-            <span id="playerMeta">게스트 플레이</span>
-          </div>
-
-          <div class="role-panel" aria-label="현재 역할과 위험 상태">
-            <div><span>내 역할</span><strong id="roleLabel">도망자</strong></div>
-            <div><span>위험도</span><strong id="dangerLabel">안전</strong></div>
-            <div><span>출구 방향</span><strong id="exitDirectionLabel">확인 전</strong></div>
-          </div>
-
-          <div class="tool-dock" aria-label="게임 도구">
-            <button id="pingButton" class="tool-button" type="button">핑</button>
-            <button id="emoteButton" class="tool-button" type="button">신호</button>
-            <button id="focusButton" class="tool-button" type="button">집중</button>
-          </div>
-
-          <section id="chatPanel" class="chat-panel" aria-label="게임 채팅">
-            <header>
-              <strong>채팅</strong>
-              <span>로컬 프로토타입</span>
-            </header>
-            <div id="chatLog" class="chat-log"></div>
-            <form id="chatForm" class="chat-form">
-              <input id="chatInput" maxlength="80" placeholder="메시지 입력" autocomplete="off" />
-              <button type="submit">전송</button>
-            </form>
+          <section id="rankingSection" class="ranking-section" aria-labelledby="rankingTitle">
+            <div class="section-heading"><div><p class="eyebrow">WEEKLY RUNNERS</p><h2 id="rankingTitle">이번 주 랭킹</h2></div><button id="refreshRankingButton" class="text-button" type="button">새로고침</button></div>
+            <ol id="rankingList" class="ranking-list" aria-live="polite"></ol>
           </section>
-
-          <div id="message" class="message">모드를 고르고 시작하세요. 평상시에는 미방문 미로가 전혀 보이지 않습니다.</div>
-
-          <div id="touchStick" class="touch-stick" aria-hidden="true">
-            <span class="cross horizontal"></span>
-            <span class="cross vertical"></span>
-            <span id="touchKnob" class="touch-knob"></span>
-          </div>
-        </div>
-
-        <footer class="bottom-bar">
-          <div class="primary-controls">
-            <button id="startButton" type="button">시작</button>
-            <button id="mapButton" class="secondary-button" type="button">전체지도</button>
-            <button id="resetButton" class="secondary-button" type="button">새 미로</button>
-          </div>
-          <p class="control-hint">PC: 방향키/WASD · 모바일: + 조이스틱 · 지도: M</p>
-        </footer>
-      </section>
-    </main>
-
-    <div id="modalBackdrop" class="modal-backdrop" hidden>
-      <section id="helpModal" class="modal" hidden>
-        <header>
-          <h2>게임 규칙</h2>
-          <button class="icon-button close-modal" type="button" title="닫기">×</button>
-        </header>
-        <ul class="compact-list">
-          <li>미방문 구역은 완전히 검정입니다. 벽 윤곽도 보이지 않습니다.</li>
-          <li>지나온 길은 기록되고, 현재 위치 주변과 이동 방향 전방만 밝게 보입니다.</li>
-          <li>전체지도 사용 중에만 전체 미로, 내 위치, 출구 포털이 보입니다.</li>
-          <li>게스트는 플레이 가능하지만 포인트가 저장되지 않습니다.</li>
-          <li>회원은 탈출 순위, 생존전 보상, 술래 태그 보상으로 포인트를 얻습니다.</li>
-        </ul>
-      </section>
-
-      <section id="accountModal" class="modal wide" hidden>
-        <header>
-          <h2>회원가입 / 로그인</h2>
-          <button class="icon-button close-modal" type="button" title="닫기">×</button>
-        </header>
-        <div class="two-column">
-          <form id="signupForm" class="form-panel">
-            <h3>회원가입</h3>
-            <label>아이디<input id="signupId" autocomplete="username" required /></label>
-            <label>비밀번호<input id="signupPassword" type="password" autocomplete="new-password" required /></label>
-            <label>메일<input id="signupEmail" type="email" required /></label>
-            <label>연락처<input id="signupPhone" inputmode="tel" required /></label>
-            <label>
-              캐릭터
-              <select id="signupAvatar">
-                <option value="scout">정찰자</option>
-                <option value="runner">러너</option>
-                <option value="guard">가드</option>
-              </select>
-            </label>
-            <button type="submit">가입하고 로그인</button>
-          </form>
-
-          <form id="loginForm" class="form-panel">
-            <h3>로그인</h3>
-            <label>아이디<input id="loginId" autocomplete="username" required /></label>
-            <label>비밀번호<input id="loginPassword" type="password" autocomplete="current-password" required /></label>
-            <button type="submit">로그인</button>
-            <button id="logoutButton" class="secondary-button" type="button">게스트로 전환</button>
-            <p class="fine-print">현재는 브라우저 저장소 기반 프로토타입입니다. 실제 서비스는 서버 DB, 비밀번호 해시, 관리자 권한 분리가 필요합니다.</p>
-          </form>
-        </div>
-      </section>
-
-      <section id="rankingModal" class="modal" hidden>
-        <header>
-          <h2>포인트 랭킹</h2>
-          <button class="icon-button close-modal" type="button" title="닫기">×</button>
-        </header>
-        <ol id="rankingList" class="ranking-list"></ol>
-      </section>
-
-      <section id="shopModal" class="modal wide" hidden>
-        <header>
-          <h2>포인트 상점</h2>
-          <button class="icon-button close-modal" type="button" title="닫기">×</button>
-        </header>
-        <div class="shop-layout">
-          <div>
-            <h3>상품 목록</h3>
-            <div id="shopList" class="shop-list"></div>
-          </div>
-          <div class="form-panel">
-            <h3>신청 안내</h3>
-            <p class="fine-print">회원 포인트로 아바타/아이템을 즉시 교환하거나, 운영자가 승인하는 기프트 상품을 신청합니다. 실제 지급은 서버 DB와 관리자 승인 로그가 필요합니다.</p>
-            <div id="myRequests" class="request-list"></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="adminLoginModal" class="modal" hidden>
-        <header>
-          <h2>관리자 로그인</h2>
-          <button class="icon-button close-modal" type="button" title="닫기">×</button>
-        </header>
-        <form id="adminLoginForm" class="form-panel">
-          <label>관리자 아이디<input id="adminLoginId" autocomplete="username" required /></label>
-          <label>관리자 비밀번호<input id="adminLoginPassword" type="password" autocomplete="current-password" required /></label>
-          <button type="submit">관리자 접속</button>
-          <p class="fine-print">초기 관리자: admin / admin1234. 실제 운영 전 반드시 서버 인증으로 교체해야 합니다.</p>
-        </form>
-      </section>
-
-      <section id="adminModal" class="modal wide" hidden>
-        <header>
-          <h2>관리자 설정</h2>
-          <button class="icon-button close-modal" type="button" title="닫기">×</button>
-        </header>
-        <div class="admin-session">
-          <strong id="adminSessionLabel">관리자 접속 중</strong>
-          <button id="adminLogoutButton" class="secondary-button" type="button">관리자 로그아웃</button>
-        </div>
-        <form id="adminCredentialForm" class="admin-grid">
-          <h3 class="grid-title">관리자 계정</h3>
-          <label>새 관리자 아이디<input id="adminNewId" required /></label>
-          <label>새 관리자 비밀번호<input id="adminNewPassword" type="password" required /></label>
-          <div class="admin-actions">
-            <button type="submit">관리자 계정 변경</button>
-          </div>
-        </form>
-        <form id="adminForm" class="admin-grid">
-          <h3 class="grid-title">게임 설정</h3>
-          <label>맵 너비<input id="adminCols" type="number" min="51" max="121" step="2" /></label>
-          <label>맵 높이<input id="adminRows" type="number" min="35" max="81" step="2" /></label>
-          <label>게임 인원<input id="adminPlayers" type="number" min="4" max="60" /></label>
-          <label>제한시간(초)<input id="adminTimeLimit" type="number" min="60" max="1200" /></label>
-          <label>전체지도 횟수<input id="adminMapViews" type="number" min="0" max="20" /></label>
-          <label>지도 표시(ms)<input id="adminMapRevealMs" type="number" min="700" max="10000" step="100" /></label>
-          <label>
-            모바일 조이스틱
-            <select id="adminStickSide">
-              <option value="right">오른손</option>
-              <option value="left">왼손</option>
-            </select>
-          </label>
-          <label>
-            술래 속도
-            <select id="adminTaggerSpeed">
-              <option value="100">느림</option>
-              <option value="122">보통</option>
-              <option value="148">빠름</option>
-            </select>
-          </label>
-          <div class="admin-actions">
-            <button type="submit">설정 저장 후 새 게임</button>
-            <button id="resetAdminButton" class="secondary-button" type="button">기본값</button>
-          </div>
-        </form>
-        <form id="productForm" class="admin-grid product-admin">
-          <h3 class="grid-title">상점 상품 등록</h3>
-          <label>상품명<input id="productName" required /></label>
-          <label>필요 포인트<input id="productCost" type="number" min="0" required /></label>
-          <label>
-            상품 유형
-            <select id="productType">
-              <option value="avatar">아바타</option>
-              <option value="item">게임 아이템</option>
-              <option value="gift">기프트 신청</option>
-            </select>
-          </label>
-          <label>
-            지급 방식
-            <select id="productMethod">
-              <option value="instant">즉시 교환</option>
-              <option value="approval">관리자 승인</option>
-              <option value="contact">연락처 확인 후 지급</option>
-            </select>
-          </label>
-          <label class="full-field">설명<input id="productDescription" required /></label>
-          <div class="admin-actions">
-            <button type="submit">상품 추가</button>
-          </div>
-        </form>
-        <section class="admin-review">
-          <h3>상품 신청 현황</h3>
-          <div id="adminRequests" class="request-list"></div>
         </section>
-      </section>
+
+        <section id="gameView" class="view game-view" hidden aria-label="미로태그 게임">
+          <div class="game-frame">
+            <canvas id="gameCanvas"></canvas>
+            <div class="game-topbar">
+              <button id="leaveGameButton" class="game-icon-button" type="button" aria-label="게임 나가기"><svg><use href="#i-x" /></svg></button>
+              <div class="game-state"><span id="gameRole">도망자</span><strong id="gameTimer">02:00</strong></div>
+              <div class="game-score"><span>점수</span><strong id="gameScore">0</strong></div>
+            </div>
+            <div id="roomBadge" class="room-badge" hidden><span></span><strong id="roomCodeBadge">ROOM</strong><small id="roomPlayerCount">1명</small></div>
+            <div id="gameNotice" class="game-notice" role="status" aria-live="polite">출구를 찾아 달리세요!</div>
+            <div id="touchStick" class="touch-stick" aria-label="이동 조이스틱"><div id="touchKnob"></div></div>
+            <div class="game-actions">
+              <button id="mapButton" type="button"><svg><use href="#i-map" /></svg><span>지도</span><small id="mapCount">2</small></button>
+              <button id="boostButton" class="boost" type="button"><svg><use href="#i-bolt" /></svg><span>질주</span></button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" aria-label="주요 메뉴">
+        <a href="#home" class="active"><svg><use href="#i-home" /></svg><span>홈</span></a>
+        <button id="navPlayButton" type="button"><span class="nav-play"><svg><use href="#i-play" /></svg></span><span>플레이</span></button>
+        <a href="#rankingSection"><svg><use href="#i-trophy" /></svg><span>랭킹</span></a>
+        <button id="navProfileButton" type="button"><svg><use href="#i-user" /></svg><span>프로필</span></button>
+      </nav>
     </div>
 
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://unpkg.com/three/build/three.module.js"
-        }
-      }
-    </script>
-    <script src="game.js"></script>
-    <script type="module" src="render3d.js"></script>
+    <dialog id="profileDialog" class="sheet-dialog">
+      <form id="profileForm" method="dialog" class="dialog-card">
+        <div class="dialog-head"><div><p class="eyebrow">MY PLAYER</p><h2>내 프로필</h2></div><button class="close-button" type="button" data-close-dialog aria-label="닫기"><svg><use href="#i-x" /></svg></button></div>
+        <div class="profile-editor">
+          <label class="avatar-editor">
+            <img id="profilePreview" alt="내 프로필 이미지 미리보기" hidden /><span id="profileInitial">나</span>
+            <i><svg><use href="#i-camera" /></svg></i>
+            <input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp" />
+          </label>
+          <div><strong>나만의 플레이어</strong><p>얼굴 사진 대신 캐릭터나 그림을 사용해도 좋아요.</p></div>
+        </div>
+        <label class="field-label" for="nicknameInput">닉네임</label>
+        <input id="nicknameInput" class="text-input" minlength="2" maxlength="12" autocomplete="nickname" required placeholder="2~12자 닉네임" />
+        <fieldset class="color-field"><legend>캐릭터 색상</legend><div id="colorOptions">
+          <label><input type="radio" name="playerColor" value="#a7f432" checked /><span style="--swatch:#a7f432"></span></label>
+          <label><input type="radio" name="playerColor" value="#66d9ff" /><span style="--swatch:#66d9ff"></span></label>
+          <label><input type="radio" name="playerColor" value="#ff6b74" /><span style="--swatch:#ff6b74"></span></label>
+          <label><input type="radio" name="playerColor" value="#c49aff" /><span style="--swatch:#c49aff"></span></label>
+          <label><input type="radio" name="playerColor" value="#ffc857" /><span style="--swatch:#ffc857"></span></label>
+        </div></fieldset>
+        <div id="cloudAccount" class="cloud-account">
+          <div><strong>다른 기기에서도 이어하기</strong><p id="cloudAccountText">클라우드 연결 후 이메일 인증을 사용할 수 있어요.</p></div>
+          <div class="email-row"><input id="emailInput" type="email" autocomplete="email" placeholder="보호자 또는 내 이메일" /><button id="emailLinkButton" type="button">인증 링크</button></div>
+        </div>
+        <p id="profileMessage" class="form-message" role="status"></p>
+        <button class="primary-button wide-button" value="save" type="submit">프로필 저장</button>
+      </form>
+    </dialog>
+
+    <dialog id="roomDialog" class="sheet-dialog">
+      <div class="dialog-card room-dialog-card">
+        <div class="dialog-head"><div><p class="eyebrow">PLAY TOGETHER</p><h2>친구와 같이하기</h2></div><button class="close-button" data-close-dialog aria-label="닫기"><svg><use href="#i-x" /></svg></button></div>
+        <div id="roomChoice" class="room-choice">
+          <button id="makeRoomButton" class="room-option" type="button"><svg><use href="#i-users" /></svg><span><strong>새 방 만들기</strong><small>내가 방장이 되어 친구를 초대해요</small></span><svg><use href="#i-arrow" /></svg></button>
+          <div class="or-line"><span>또는</span></div>
+          <form id="joinRoomForm"><label class="field-label" for="roomCodeInput">친구에게 받은 방 코드</label><div class="code-row"><input id="roomCodeInput" class="text-input" inputmode="text" maxlength="6" autocomplete="off" placeholder="예: RUN247" /><button type="submit">입장</button></div></form>
+        </div>
+        <div id="roomLobby" class="room-lobby" hidden>
+          <div class="room-code-panel"><span>친구에게 이 코드를 알려주세요</span><strong id="roomCodeText">RUN247</strong><div><button id="copyRoomButton" class="secondary-button" type="button"><svg><use href="#i-copy" /></svg>코드 복사</button><button id="shareRoomButton" class="secondary-button" type="button"><svg><use href="#i-share" /></svg>공유</button></div></div>
+          <div class="lobby-title"><strong>참가 플레이어</strong><span id="lobbyCount">1 / 8</span></div>
+          <ul id="lobbyPlayers" class="lobby-players"></ul>
+          <p id="lobbyHint" class="lobby-hint">친구가 들어오면 자동으로 나타나요.</p>
+          <button id="roomStartButton" class="primary-button wide-button" type="button">게임 시작</button>
+          <button id="leaveRoomButton" class="text-button centered" type="button">방 나가기</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="resultDialog" class="result-dialog">
+      <div class="result-card">
+        <span id="resultKicker" class="card-kicker">ESCAPED!</span><h2 id="resultTitle">멋지게 탈출했어요</h2><p id="resultSummary">미로를 빠져나왔습니다.</p>
+        <div class="result-score"><span>이번 점수</span><strong id="resultScore">+0</strong></div>
+        <div class="result-actions"><button id="playAgainButton" class="primary-button" type="button">한 판 더</button><button id="resultHomeButton" class="secondary-button" type="button">홈으로</button></div>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="config.js"></script>
+    <script type="module" src="game.js"></script>
   </body>
 </html>
