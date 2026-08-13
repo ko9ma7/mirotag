@@ -30,7 +30,7 @@ jobs:
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
           mkdir -p _site/assets
-          cp index.html styles.css game.js game-rules.js cloud.js manifest.webmanifest sw.js _site/
+          cp index.html styles.css game.js game-rules.js catalog.js cloud.js manifest.webmanifest sw.js _site/
           cp assets/icon.svg _site/assets/
           CONFIG_JSON=$(jq -cn --arg url "$SUPABASE_URL" --arg key "$SUPABASE_ANON_KEY" '{supabaseUrl:$url,supabaseAnonKey:$key}')
           printf 'window.MIROTAG_CONFIG = Object.freeze(%s);\n' "$CONFIG_JSON" > _site/config.js

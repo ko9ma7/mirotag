@@ -26,7 +26,7 @@ node scripts/check.mjs
 - 6자리 친구방 코드, 실시간 참가자와 위치 동기화
 - 기기 우선 저장, 익명 인증, 선택적 이메일 연결
 - 주간 최고 점수 랭킹과 플레이·탈출 기록
-- 플레이 포인트 지갑, 영구 색상 해금, 도망자·술래 전용 스킬 상점
+- 플레이 포인트 지갑, 도망자 20종·술래 20종 실전 스킬, 네온·그라데이션·무지개·반짝임 페인트 40종 상점
 - PWA 설치와 오프라인 앱 셸
 - GitHub Actions 자동 배포
 - 안전영역, 가로모드, 키보드 포커스, 모션 감소 지원
@@ -59,6 +59,7 @@ index.html                 화면과 접근성 구조
 styles.css                반응형 디자인 시스템
 game.js                   프로필, 로컬 저장, 친구방, 게임 루프
 game-rules.js             맵 규모와 정원·술래 배정 규칙
+catalog.js                역할별 스킬 40종과 캐릭터 페인트 40종
 cloud.js                  Supabase 인증·DB·Storage·Realtime 어댑터
 config.js                 로컬 공개 설정
 manifest.webmanifest      PWA 메타데이터

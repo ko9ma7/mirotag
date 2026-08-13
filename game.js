@@ -1,9 +1,10 @@
 import { CloudStore } from "./cloud.js";
 import { MAPS, rolePlan } from "./game-rules.js";
+import { PAINTS, PRODUCTS, PRODUCT_BY_ID, SKILL_NAMES, paintCss } from "./catalog.js";
 
 const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries([
-  "homeView", "gameView", "gameCanvas", "quickStartButton", "missionStartButton", "navPlayButton", "openRoomButton", "createRoomButton", "roomDialog", "roomChoice", "roomLobby", "makeRoomButton", "joinRoomForm", "roomCodeInput", "roomCodeText", "copyRoomButton", "shareRoomButton", "roomStartButton", "leaveRoomButton", "lobbyPlayers", "lobbyCount", "lobbyHint", "profileDialog", "profileForm", "profileButton", "navProfileButton", "nicknameInput", "avatarInput", "profilePreview", "profileInitial", "headerAvatar", "headerInitial", "profileMessage", "emailInput", "emailLinkButton", "cloudAccountText", "syncStatus", "bestScore", "escapeCount", "playCount", "missionProgress", "rankingList", "refreshRankingButton", "shareGameButton", "installButton", "gameRole", "gameTimer", "gameScore", "roomBadge", "roomCodeBadge", "roomPlayerCount", "gameNotice", "touchStick", "touchKnob", "mapButton", "mapCount", "boostButton", "leaveGameButton", "resultDialog", "resultKicker", "resultTitle", "resultSummary", "resultScore", "resultPoints", "playAgainButton", "resultHomeButton", "toast", "modeDialog", "modeForm", "practiceSizeOptions", "practiceRoleSelect", "practiceSummary", "roomSizeOptions", "walletButton", "walletPoints", "openShopButton", "navShopButton", "shopDialog", "shopPoints", "shopList", "skillButton", "skillLabel", "skillCount",
+  "homeView", "gameView", "gameCanvas", "quickStartButton", "missionStartButton", "navPlayButton", "openRoomButton", "createRoomButton", "roomDialog", "roomChoice", "roomLobby", "makeRoomButton", "joinRoomForm", "roomCodeInput", "roomCodeText", "copyRoomButton", "shareRoomButton", "roomStartButton", "leaveRoomButton", "lobbyPlayers", "lobbyCount", "lobbyHint", "profileDialog", "profileForm", "profileButton", "navProfileButton", "nicknameInput", "avatarInput", "profilePreview", "profileInitial", "headerAvatar", "headerInitial", "profileMessage", "emailInput", "emailLinkButton", "cloudAccountText", "syncStatus", "bestScore", "escapeCount", "playCount", "missionProgress", "rankingList", "refreshRankingButton", "shareGameButton", "installButton", "gameRole", "gameTimer", "gameScore", "roomBadge", "roomCodeBadge", "roomPlayerCount", "gameNotice", "touchStick", "touchKnob", "mapButton", "mapCount", "boostButton", "leaveGameButton", "resultDialog", "resultKicker", "resultTitle", "resultSummary", "resultScore", "resultPoints", "playAgainButton", "resultHomeButton", "toast", "modeDialog", "modeForm", "practiceSizeOptions", "practiceRoleSelect", "practiceSummary", "roomSizeOptions", "walletButton", "walletPoints", "openShopButton", "navShopButton", "shopDialog", "shopPoints", "shopList", "shopSearchInput", "shopCatalogCount", "skillButton", "skillLabel", "skillCount",
 ].map((id) => [id, $(id)]));
 
 const STORAGE_KEY = "mirotag-player-v1";
@@ -12,18 +13,6 @@ const DEVICE_KEY = "mirotag-device-v1";
 const ECONOMY_KEY = "mirotag-economy-v1";
 const SETTINGS_KEY = "mirotag-settings-v2";
 const FREE_COLORS = ["#a7f432", "#66d9ff", "#ff6b74", "#c49aff", "#ffc857"];
-const PRODUCTS = [
-  { id: "runner-shield", type: "runner", name: "세이프 실드", price: 900, icon: "shield", description: "8초 동안 다음 태그 1회를 막고 잠시 무적이 됩니다." },
-  { id: "runner-smoke", type: "runner", name: "연막탄", price: 1100, icon: "smoke", description: "가까운 술래를 3초 동안 멈춥니다." },
-  { id: "runner-compass", type: "runner", name: "출구 나침반", price: 650, icon: "map", description: "출구와 전체 미로를 6초 동안 밝혀 줍니다." },
-  { id: "tagger-scan", type: "tagger", name: "추적 스캔", price: 950, icon: "scan", description: "5초 동안 모든 도망자의 방향을 표시합니다." },
-  { id: "tagger-net", type: "tagger", name: "점착 그물", price: 1200, icon: "net", description: "가까운 도망자들의 속도를 4초 동안 낮춥니다." },
-  { id: "tagger-rush", type: "tagger", name: "헌터 러시", price: 800, icon: "bolt", description: "2초 동안 폭발적인 속도로 추격합니다." },
-  { id: "color-pink", type: "color", name: "네온 핑크", price: 400, color: "#ff8bea", description: "어두운 미로에서 선명한 핑크 색상입니다." },
-  { id: "color-white", type: "color", name: "문라이트", price: 500, color: "#f4f0ff", description: "달빛처럼 밝고 차분한 색상입니다." },
-  { id: "color-orange", type: "color", name: "파이어 오렌지", price: 450, color: "#ff9e42", description: "빠른 움직임이 돋보이는 주황 색상입니다." },
-];
-const SKILL_NAMES = Object.fromEntries(PRODUCTS.map((product) => [product.id, product.name]));
 const cloud = new CloudStore(window.MIROTAG_CONFIG || {});
 const deviceId = localStorage.getItem(DEVICE_KEY) || crypto.randomUUID();
 localStorage.setItem(DEVICE_KEY, deviceId);
@@ -31,7 +20,9 @@ localStorage.setItem(DEVICE_KEY, deviceId);
 let profile = load(STORAGE_KEY, { nickname: "새로운 러너", avatarUrl: "", color: FREE_COLORS[0] });
 let records = load(RECORDS_KEY, []);
 let economy = load(ECONOMY_KEY, null);
-if (!economy) economy = { balance: records.reduce((sum, record) => sum + Math.floor((record.score || 0) * .15), 0), owned: [], equipped: { runner: "", tagger: "" }, updatedAt: new Date().toISOString() };
+if (!economy) economy = { balance: records.reduce((sum, record) => sum + Math.floor((record.score || 0) * .15), 0), owned: [], equipped: { runner: "", tagger: "", color: "" }, updatedAt: new Date().toISOString() };
+economy.owned ||= [];
+economy.equipped = { runner: "", tagger: "", color: "", ...(economy.equipped || {}) };
 let settings = load(SETTINGS_KEY, { practiceSize: "medium", roomSize: "large", practiceRole: "runner" });
 let pendingAvatarFile = null;
 let installPrompt = null;
@@ -71,18 +62,12 @@ function setAvatar(image, fallback, url, name) {
 }
 
 function renderProfile() {
-  for (const product of PRODUCTS.filter((item) => item.type === "color" && economy.owned.includes(item.id))) if (!document.querySelector(`input[name="playerColor"][value="${product.color}"]`)) {
-    const label = document.createElement("label");
-    const input = document.createElement("input"); input.type = "radio"; input.name = "playerColor"; input.value = product.color;
-    const swatch = document.createElement("span"); swatch.style.setProperty("--swatch", product.color);
-    label.append(input, swatch); $("colorOptions").append(label);
-  }
   setAvatar(els.headerAvatar, els.headerInitial, profile.avatarUrl, profile.nickname);
   setAvatar(els.profilePreview, els.profileInitial, profile.avatarUrl, profile.nickname);
   els.nicknameInput.value = profile.nickname;
   const color = document.querySelector(`input[name="playerColor"][value="${profile.color}"]`) || document.querySelector("input[name='playerColor']");
   if (color) color.checked = true;
-  els.headerInitial.parentElement.style.background = profile.color;
+  els.headerInitial.parentElement.style.background = paintCss(PRODUCT_BY_ID[economy.equipped.color]) || profile.color;
   renderStats();
 }
 
@@ -167,6 +152,8 @@ async function saveProfile(event) {
     if (pendingAvatarFile && cloud.user) avatarUrl = await cloud.uploadAvatar(pendingAvatarFile);
     else if (pendingAvatarFile) avatarUrl = await resizeAvatar(pendingAvatarFile);
     profile = { nickname, color, avatarUrl };
+    economy.equipped.color = "";
+    saveEconomy();
     saveProfileLocal();
     if (cloud.user) await cloud.saveProfile(profile);
     pendingAvatarFile = null;
@@ -252,18 +239,22 @@ function openShop(tab = shopTab) { shopTab = tab; renderShop(); showDialog(els.s
 function renderShop() {
   renderWallet();
   document.querySelectorAll("[data-shop-tab]").forEach((button) => button.classList.toggle("active", button.dataset.shopTab === shopTab));
-  els.shopList.replaceChildren(...PRODUCTS.filter((product) => product.type === shopTab).map((product) => {
-    const article = document.createElement("article"); article.className = "shop-item";
-    const icon = document.createElement("span"); icon.className = "shop-item-icon"; icon.style.setProperty("--item-color", product.color || (product.type === "tagger" ? "#ff6b74" : "#a7f432")); icon.textContent = product.type === "color" ? "" : product.type === "tagger" ? "T" : "R";
+  const query = els.shopSearchInput.value.trim().toLocaleLowerCase("ko-KR");
+  const products = PRODUCTS.filter((product) => product.type === shopTab && `${product.name} ${product.description}`.toLocaleLowerCase("ko-KR").includes(query));
+  els.shopCatalogCount.textContent = `${products.length}개 상품`;
+  els.shopList.classList.toggle("paint-grid", shopTab === "color");
+  els.shopList.replaceChildren(...products.map((product) => {
+    const article = document.createElement("article"); article.className = `shop-item ${product.type === "color" ? "paint-item" : ""}`;
+    const icon = document.createElement("span"); icon.className = `shop-item-icon ${product.type === "color" ? `paint-preview ${product.style}` : ""}`; icon.style.setProperty("--item-color", product.type === "color" ? paintCss(product) : product.type === "tagger" ? "#ff6b74" : "#a7f432"); icon.textContent = product.type === "color" ? "" : product.type === "tagger" ? "T" : "R";
     const copy = document.createElement("div"); copy.className = "shop-item-copy";
     const name = document.createElement("strong"); name.textContent = product.name;
     const description = document.createElement("p"); description.textContent = product.description;
     const button = document.createElement("button"); button.type = "button";
     const owned = economy.owned.includes(product.id);
-    const equipped = product.type !== "color" && economy.equipped[product.type] === product.id;
-    button.textContent = owned ? (product.type === "color" ? (profile.color === product.color ? "사용 중" : "색상 사용") : equipped ? "장착 중" : "장착하기") : `${product.price.toLocaleString("ko-KR")}P 구매`;
+    const equipped = economy.equipped[product.type] === product.id;
+    button.textContent = owned ? (equipped ? "사용 중" : product.type === "color" ? "페인트 사용" : "장착하기") : `${product.price.toLocaleString("ko-KR")}P 구매`;
     if (owned) button.classList.add("owned");
-    if (equipped || (product.type === "color" && profile.color === product.color)) button.classList.add("equipped");
+    if (equipped) button.classList.add("equipped");
     button.addEventListener("click", () => buyOrEquip(product));
     copy.append(name, description, button); article.append(icon, copy); return article;
   }));
@@ -276,7 +267,7 @@ function buyOrEquip(product) {
     economy.owned.push(product.id);
     toast(`${product.name}을 구매했어요!`);
   }
-  if (product.type === "color") { profile.color = product.color; saveProfileLocal(); renderProfile(); }
+  if (product.type === "color") { economy.equipped.color = product.id; profile.color = product.colors[0]; saveProfileLocal(); renderProfile(); }
   else economy.equipped[product.type] = product.id;
   saveEconomy();
   renderShop();
@@ -305,7 +296,7 @@ class LocalRoom {
 }
 
 function normalizePresence(state) {
-  return Object.values(state).flat().map((player) => ({ id: player.id || crypto.randomUUID(), nickname: player.nickname || "러너", avatarUrl: player.avatarUrl || "", color: player.color || FREE_COLORS[0], joinedAt: player.joinedAt || Date.now() })).sort((a, b) => a.joinedAt - b.joinedAt).slice(0, 12);
+  return Object.values(state).flat().map((player) => ({ id: player.id || crypto.randomUUID(), nickname: player.nickname || "러너", avatarUrl: player.avatarUrl || "", color: player.color || FREE_COLORS[0], paintId: player.paintId || "", joinedAt: player.joinedAt || Date.now() })).sort((a, b) => a.joinedAt - b.joinedAt).slice(0, 12);
 }
 
 function roomHandlers() {
@@ -334,8 +325,9 @@ function connectRoom(code, host) {
   if (room) room.leave();
   roomCode = code.toUpperCase(); isRoomHost = host;
   const handlers = roomHandlers();
-  room = cloud.user ? cloud.joinRoom(roomCode, profile, handlers) : new LocalRoom(roomCode, profile, handlers);
-  if (!room) room = new LocalRoom(roomCode, profile, handlers);
+  const roomProfile = { ...profile, paintId: economy.equipped.color };
+  room = cloud.user ? cloud.joinRoom(roomCode, roomProfile, handlers) : new LocalRoom(roomCode, roomProfile, handlers);
+  if (!room) room = new LocalRoom(roomCode, roomProfile, handlers);
   els.roomChoice.hidden = true; els.roomLobby.hidden = false; els.roomCodeText.textContent = roomCode;
   els.roomStartButton.textContent = host ? "AI를 채워 게임 시작" : "방장을 기다리는 중"; els.roomStartButton.disabled = !host; renderLobby();
 }
@@ -372,7 +364,7 @@ function makeSetup({ mode, mapId, role, humans = [] }) {
     for (let index = 0; index < needed; index += 1) roster.push({ id: `ai-${index}`, nickname: `AI ${index + 1}`, color: index < missingTaggers ? "#ff6b74" : FREE_COLORS[(index + 1) % FREE_COLORS.length], role: index < missingTaggers ? "tagger" : "runner", ai: true });
   } else {
     roles[deviceId] = resolvedRole;
-    roster.push({ id: deviceId, ...profile, role: resolvedRole, ai: false });
+    roster.push({ id: deviceId, ...profile, paintId: economy.equipped.color, role: resolvedRole, ai: false });
     let taggersNeeded = map.taggers - (resolvedRole === "tagger" ? 1 : 0);
     for (let index = 0; index < map.capacity - 1; index += 1) {
       const aiRole = taggersNeeded > 0 ? "tagger" : "runner";
@@ -385,7 +377,7 @@ function makeSetup({ mode, mapId, role, humans = [] }) {
 
 const ctx = els.gameCanvas.getContext("2d", { alpha: false });
 const game = {
-  running: false, mode: "practice", mapId: "medium", role: "runner", seed: "", cols: 31, rows: 31, tile: 58, maze: [], floors: [], player: { x: 0, y: 0, radius: 16 }, ais: [], exit: { x: 0, y: 0 }, camera: { x: 0, y: 0 }, input: { x: 0, y: 0 }, keys: new Set(), remote: new Map(), score: 0, duration: 140, timeLeft: 140, startedAt: 0, lastFrame: 0, safeUntil: 0, boostUntil: 0, boostReadyAt: 0, playerStunnedUntil: 0, playerSlowUntil: 0, mapUntil: 0, mapUses: 3, skillUsed: false, shieldActive: false, invulnerableUntil: 0, scanUntil: 0, lastNetworkAt: 0, frameId: 0,
+  running: false, mode: "practice", mapId: "medium", role: "runner", seed: "", cols: 31, rows: 31, tile: 58, maze: [], floors: [], player: { x: 0, y: 0, radius: 16 }, ais: [], exit: { x: 0, y: 0 }, camera: { x: 0, y: 0 }, input: { x: 0, y: 0 }, keys: new Set(), remote: new Map(), score: 0, duration: 140, timeLeft: 140, startedAt: 0, lastFrame: 0, safeUntil: 0, boostUntil: 0, boostReadyAt: 0, playerStunnedUntil: 0, playerSlowUntil: 0, mapUntil: 0, mapUses: 3, skillUsed: false, shieldActive: false, shieldCharges: 0, shieldUntil: 0, guardianReady: false, invulnerableUntil: 0, scanUntil: 0, scentUntil: 0, camouflageUntil: 0, skillLockedUntil: 0, mapLockedUntil: 0, exitLockedUntil: 0, aiTaggerBoostUntil: 0, markedUntil: 0, playerHistory: [], historyAt: 0, decoy: null, lastNetworkAt: 0, frameId: 0,
 };
 
 function hashSeed(text) { let hash = 2166136261; for (const char of String(text)) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); } return hash >>> 0; }
@@ -447,7 +439,7 @@ function hideGame() { game.running = false; cancelAnimationFrame(game.frameId); 
 function startGame(setup) {
   closeDialog(els.modeDialog); closeDialog(els.roomDialog); closeDialog(els.resultDialog);
   const map = MAPS[setup.mapId]; lastSetup = structuredClone(setup);
-  Object.assign(game, { mode: setup.mode, mapId: setup.mapId, role: setup.role, seed: setup.seed, cols: map.cols, rows: map.rows, duration: map.duration, timeLeft: map.duration, score: 0, mapUses: map.mapUses, skillUsed: false, shieldActive: false, invulnerableUntil: 0, scanUntil: 0 });
+  Object.assign(game, { mode: setup.mode, mapId: setup.mapId, role: setup.role, seed: setup.seed, cols: map.cols, rows: map.rows, duration: map.duration, timeLeft: map.duration, score: 0, mapUses: map.mapUses, skillUsed: false, shieldActive: false, shieldCharges: 0, shieldUntil: 0, guardianReady: false, invulnerableUntil: 0, scanUntil: 0, scentUntil: 0, camouflageUntil: 0, skillLockedUntil: 0, mapLockedUntil: 0, exitLockedUntil: 0, aiTaggerBoostUntil: 0, markedUntil: 0, playerHistory: [], historyAt: 0, decoy: null });
   game.maze = buildMaze(setup.seed); game.floors = [];
   for (let y = 1; y < game.rows - 1; y += 1) for (let x = 1; x < game.cols - 1; x += 1) if (game.maze[y][x] === 0) game.floors.push([x, y]);
   game.exit = cellCenter(game.cols - 2, game.rows - 2);
@@ -468,7 +460,7 @@ function updateRemotePlayers(players) { const valid = new Set(players.map((item)
 function receiveRemoteMove(event) {
   if (!game.running || event.sender === room?.id) return;
   const current = game.remote.get(event.sender) || {};
-  game.remote.set(event.sender, { ...current, x: event.x, y: event.y, role: event.role, nickname: event.nickname, color: event.color, avatarUrl: event.avatarUrl, active: event.active, seen: performance.now() });
+  game.remote.set(event.sender, { ...current, x: event.x, y: event.y, role: event.role, nickname: event.nickname, color: event.color, paintId: event.paintId || "", avatarUrl: event.avatarUrl, active: event.active, seen: performance.now() });
   if (!isRoomHost && event.ai) for (const snapshot of event.ai) {
     const actor = game.ais.find((item) => item.id === snapshot.id);
     if (actor) Object.assign(actor, snapshot);
@@ -477,8 +469,9 @@ function receiveRemoteMove(event) {
 
 function opposingActors(role) {
   const actors = game.ais.filter((actor) => actor.active && actor.role !== role);
-  if (game.player.active && game.player.role !== role) actors.push(game.player);
+  if (game.player.active && game.player.role !== role && !(role === "tagger" && performance.now() < game.camouflageUntil)) actors.push(game.player);
   for (const remote of game.remote.values()) if (remote.active !== false && remote.role !== role) actors.push(remote);
+  if (role === "tagger" && game.decoy && performance.now() < game.decoy.until) actors.push(game.decoy);
   return actors;
 }
 
@@ -491,13 +484,14 @@ function updateAi(actor, delta, now) {
   const waypoint = actor.path[0]; if (!waypoint) return;
   const dx = waypoint.x - actor.x; const dy = waypoint.y - actor.y; const distance = Math.hypot(dx, dy) || 1;
   if (distance < 8) actor.path.shift();
-  const base = actor.role === "tagger" ? 158 : 176; const speed = base * (now < actor.slowUntil ? .52 : 1) * delta;
+  const base = actor.role === "tagger" ? 158 : 176; const teamBoost = actor.role === "tagger" && now < game.aiTaggerBoostUntil || now < (actor.boostUntil || 0) ? 1.5 : 1; const speed = base * teamBoost * (now < actor.slowUntil ? .52 : 1) * delta;
   moveActor(actor, dx / distance * speed, dy / distance * speed);
 }
 
 function receiveTag() {
   const now = performance.now(); if (now < game.safeUntil || now < game.invulnerableUntil) return;
-  if (game.shieldActive) { game.shieldActive = false; game.invulnerableUntil = now + 2500; announce("실드가 태그를 막았어요!"); return; }
+  if (game.guardianReady && Math.hypot(game.player.x - game.exit.x, game.player.y - game.exit.y) < game.tile * 6) { game.guardianReady = false; game.invulnerableUntil = now + 3000; announce("출구 가디언이 태그를 막았어요!"); return; }
+  if (game.shieldCharges > 0 && now < game.shieldUntil) { game.shieldCharges -= 1; game.shieldActive = game.shieldCharges > 0; game.invulnerableUntil = now + 2500; announce(`실드가 태그를 막았어요! ${game.shieldCharges ? `${game.shieldCharges}회 남음` : ""}`); return; }
   finishGame("tagged");
 }
 
@@ -508,8 +502,8 @@ function resolveCollisions(now) {
   if (game.role === "tagger" && now >= game.safeUntil) for (const runner of runners) if (Math.hypot(game.player.x - runner.x, game.player.y - runner.y) < 33) { runner.active = false; game.score += 450; announce(`${runner.nickname} 태그 성공!`); }
   if (game.role === "tagger" && now >= game.safeUntil) for (const [id, remote] of game.remote) if (remote.active !== false && remote.role === "runner" && Math.hypot(game.player.x - remote.x, game.player.y - remote.y) < 34) { remote.active = false; game.score += 500; room?.send({ kind: "tag", sender: room.id, target: id }); announce(`${remote.nickname || "도망자"} 태그 성공!`); }
   for (const tagger of taggers) for (const runner of runners) if (runner.active && now >= game.safeUntil && Math.hypot(tagger.x - runner.x, tagger.y - runner.y) < 31) runner.active = false;
-  for (const runner of runners) if (runner.active && Math.hypot(runner.x - game.exit.x, runner.y - game.exit.y) < 30) runner.active = false;
-  if (game.role === "runner" && Math.hypot(game.player.x - game.exit.x, game.player.y - game.exit.y) < 31) finishGame("escaped");
+  if (now >= game.exitLockedUntil) for (const runner of runners) if (runner.active && Math.hypot(runner.x - game.exit.x, runner.y - game.exit.y) < 30) runner.active = false;
+  if (game.role === "runner" && now >= game.exitLockedUntil && Math.hypot(game.player.x - game.exit.x, game.player.y - game.exit.y) < 31) finishGame("escaped");
   const remainingRunners = opposingActors("tagger").filter((actor) => actor.role === "runner" && actor.active !== false);
   if (game.role === "tagger" && !remainingRunners.length) finishGame("tagger-win");
 }
@@ -520,14 +514,16 @@ function updateGame(delta, now) {
   const length = Math.hypot(inputX, inputY) || 1; inputX /= length; inputY /= length;
   const locked = (game.role === "tagger" && now < game.safeUntil) || now < game.playerStunnedUntil;
   if (!locked) { const speed = (now < game.boostUntil ? 300 : 205) * (now < game.playerSlowUntil ? .52 : 1) * delta; moveActor(game.player, inputX * speed, inputY * speed); }
+  if (now - game.historyAt > 120) { game.playerHistory.push({ x: game.player.x, y: game.player.y, at: now }); game.playerHistory = game.playerHistory.filter((point) => now - point.at <= 4200); game.historyAt = now; }
   if (game.mode !== "room" || isRoomHost) game.ais.forEach((actor) => updateAi(actor, delta, now));
   resolveCollisions(now);
-  if (game.mode === "room" && now - game.lastNetworkAt > 65) { room?.send({ kind: "move", sender: room.id, x: game.player.x, y: game.player.y, role: game.role, active: game.player.active, nickname: profile.nickname, color: profile.color, avatarUrl: profile.avatarUrl, ai: isRoomHost ? game.ais.map(({ id, x, y, active, stunnedUntil, slowUntil }) => ({ id, x, y, active, stunnedUntil, slowUntil })) : undefined }); game.lastNetworkAt = now; }
+  if (game.mode === "room" && now - game.lastNetworkAt > 65) { room?.send({ kind: "move", sender: room.id, x: game.player.x, y: game.player.y, role: game.role, active: game.player.active, nickname: profile.nickname, color: profile.color, paintId: economy.equipped.color, avatarUrl: profile.avatarUrl, ai: isRoomHost ? game.ais.map(({ id, x, y, active, stunnedUntil, slowUntil, boostUntil }) => ({ id, x, y, active, stunnedUntil, slowUntil, boostUntil })) : undefined }); game.lastNetworkAt = now; }
   game.timeLeft = Math.max(0, game.duration - (now - game.startedAt) / 1000);
   if (game.timeLeft <= 0) finishGame(game.role === "tagger" ? "tagger-time" : "timeout");
   game.score = Math.max(game.score, Math.floor((game.duration - game.timeLeft) * 2));
   els.gameScore.textContent = game.score.toLocaleString("ko-KR");
   els.gameTimer.textContent = `${String(Math.floor(game.timeLeft / 60)).padStart(2, "0")}:${String(Math.floor(game.timeLeft % 60)).padStart(2, "0")}`;
+  const equippedSkill = economy.equipped[game.role]; els.skillButton.disabled = !equippedSkill || game.skillUsed || now < game.skillLockedUntil;
   if (now < game.safeUntil) els.gameNotice.textContent = game.role === "tagger" ? `도망 시간 ${Math.ceil((game.safeUntil - now) / 1000)}초` : `보호 시간 ${Math.ceil((game.safeUntil - now) / 1000)}초`;
 }
 
@@ -535,20 +531,31 @@ function drawRoundedRect(x, y, width, height, radius) { ctx.beginPath(); ctx.rou
 const imageCache = new Map();
 function imageFor(url) { if (!imageCache.has(url)) { const image = new Image(); image.crossOrigin = "anonymous"; image.src = url; imageCache.set(url, image); } return imageCache.get(url); }
 
-function drawCharacter(actor, color, isTagger, avatarUrl, name) {
+function canvasPaint(product, fallback) {
+  if (!product?.colors?.length) return fallback;
+  if (product.colors.length === 1) return product.colors[0];
+  const gradient = ctx.createLinearGradient(-20, -32, 22, 30);
+  const colors = product.style === "rainbow" ? [...product.colors.slice(Math.floor(performance.now() / 500) % product.colors.length), ...product.colors.slice(0, Math.floor(performance.now() / 500) % product.colors.length)] : product.colors;
+  colors.forEach((color, index) => gradient.addColorStop(index / Math.max(1, colors.length - 1), color));
+  return gradient;
+}
+
+function drawCharacter(actor, color, isTagger, avatarUrl, name, paintId = "") {
   const x = actor.x - game.camera.x; const y = actor.y - game.camera.y; ctx.save(); ctx.translate(x, y); ctx.globalAlpha = actor.active === false ? .2 : 1;
-  ctx.shadowColor = "rgb(0 0 0 / 45%)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 8; ctx.fillStyle = color; drawRoundedRect(-16, -15, 32, 38, 13); ctx.fill(); ctx.shadowColor = "transparent";
+  const equippedPaint = PRODUCT_BY_ID[paintId]; ctx.shadowColor = equippedPaint?.style === "neon" ? equippedPaint.colors[0] : "rgb(0 0 0 / 45%)"; ctx.shadowBlur = equippedPaint ? 20 : 16; ctx.shadowOffsetY = equippedPaint ? 0 : 8; ctx.fillStyle = canvasPaint(equippedPaint, color); drawRoundedRect(-16, -15, 32, 38, 13); ctx.fill(); ctx.shadowColor = "transparent";
   ctx.fillStyle = isTagger ? "#ff6b74" : "#f1f6ed"; ctx.beginPath(); ctx.arc(0, -18, 15, 0, Math.PI * 2); ctx.fill();
   const image = avatarUrl ? imageFor(avatarUrl) : null;
   if (image?.complete && image.naturalWidth) { ctx.save(); ctx.beginPath(); ctx.arc(0, -18, 12, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(image, -12, -30, 24, 24); ctx.restore(); }
   else { ctx.fillStyle = isTagger ? "#4a151a" : "#122016"; ctx.font = "900 9px Nunito"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(initials(name), 0, -18); }
   if (isTagger) { ctx.strokeStyle = "#ffd4d7"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -18, 20, -.1, Math.PI * 1.1); ctx.stroke(); }
+  if (equippedPaint?.style === "sparkle" || equippedPaint?.style === "rainbow") { ctx.fillStyle = "#fff"; for (let index = 0; index < 4; index += 1) { const angle = performance.now() / 600 + index * 1.7; ctx.globalAlpha = .45 + index * .12; ctx.beginPath(); ctx.arc(Math.cos(angle) * (19 + index), Math.sin(angle) * (24 + index), index % 2 ? 1.7 : 1, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
   if (actor.stunnedUntil > performance.now()) { ctx.fillStyle = "#66d9ff"; ctx.font = "900 10px Nunito"; ctx.fillText("STUN", 0, -43); }
   ctx.restore();
 }
 
 function drawExitGuide(width, height) {
-  const dx = game.exit.x - game.player.x; const dy = game.exit.y - game.player.y; const angle = Math.atan2(dy, dx); const radius = Math.min(width, height) * .34; const x = width / 2 + Math.cos(angle) * radius; const y = height / 2 + Math.sin(angle) * radius;
+  const target = game.role === "tagger" && performance.now() < game.scentUntil ? opposingActors("tagger").filter((actor) => actor.role === "runner").sort((a, b) => Math.hypot(a.x - game.player.x, a.y - game.player.y) - Math.hypot(b.x - game.player.x, b.y - game.player.y))[0] || game.exit : game.exit;
+  const dx = target.x - game.player.x; const dy = target.y - game.player.y; const angle = Math.atan2(dy, dx); const radius = Math.min(width, height) * .34; const x = width / 2 + Math.cos(angle) * radius; const y = height / 2 + Math.sin(angle) * radius;
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.fillStyle = "#a7f432"; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-5, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.restore();
 }
 
@@ -557,7 +564,7 @@ function drawMiniMap(width, height) {
   ctx.save(); ctx.fillStyle = "rgb(2 8 4 / 90%)"; ctx.fillRect(0, 0, width, height); ctx.fillStyle = "#173222";
   for (let row = 0; row < game.rows; row += 1) for (let col = 0; col < game.cols; col += 1) if (game.maze[row][col]) ctx.fillRect(left + col * scale, top + row * scale, Math.ceil(scale), Math.ceil(scale));
   const dot = (actor, color, radius = 4) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(left + actor.x / game.tile * scale, top + actor.y / game.tile * scale, radius, 0, Math.PI * 2); ctx.fill(); };
-  dot(game.exit, "#a7f432", 7); dot(game.player, game.role === "tagger" ? "#ff6b74" : profile.color, 6);
+  const ownPaint = PRODUCT_BY_ID[economy.equipped.color]; dot(game.exit, "#a7f432", 7); dot(game.player, game.role === "tagger" ? "#ff6b74" : ownPaint?.colors?.[0] || profile.color, 6);
   game.ais.filter((actor) => actor.active).forEach((actor) => dot(actor, actor.role === "tagger" ? "#ff6b74" : actor.color, 4));
   for (const remote of game.remote.values()) if (remote.active !== false) dot(remote, remote.role === "tagger" ? "#ff6b74" : remote.color, 4);
   ctx.fillStyle = "#f5f8f1"; ctx.font = "800 12px Nunito"; ctx.textAlign = "center"; ctx.fillText(`${MAPS[game.mapId].name} 전체 지도 · 초록 원이 출구`, width / 2, Math.max(16, top - 9)); ctx.restore();
@@ -576,11 +583,12 @@ function drawGame() {
   }
   const exitX = game.exit.x - game.camera.x; const exitY = game.exit.y - game.camera.y; const pulse = 20 + Math.sin(performance.now() / 180) * 4;
   ctx.strokeStyle = "#a7f432"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(exitX, exitY, pulse, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = "rgb(167 244 50 / 17%)"; ctx.beginPath(); ctx.arc(exitX, exitY, pulse - 3, 0, Math.PI * 2); ctx.fill();
-  game.ais.filter((actor) => actor.active).forEach((actor) => drawCharacter(actor, actor.color, actor.role === "tagger", "", actor.nickname));
-  for (const remote of game.remote.values()) if (remote.active !== false) drawCharacter(remote, remote.color || FREE_COLORS[1], remote.role === "tagger", remote.avatarUrl, remote.nickname);
-  drawCharacter(game.player, profile.color, game.role === "tagger", profile.avatarUrl, profile.nickname);
+  game.ais.filter((actor) => actor.active).forEach((actor) => drawCharacter(actor, actor.color, actor.role === "tagger", "", actor.nickname, actor.paintId));
+  for (const remote of game.remote.values()) if (remote.active !== false) drawCharacter(remote, remote.color || FREE_COLORS[1], remote.role === "tagger", remote.avatarUrl, remote.nickname, remote.paintId);
+  if (game.decoy && performance.now() < game.decoy.until) { ctx.globalAlpha = .45; drawCharacter(game.decoy, profile.color, false, "", "분신", economy.equipped.color); ctx.globalAlpha = 1; }
+  drawCharacter(game.player, profile.color, game.role === "tagger", profile.avatarUrl, profile.nickname, economy.equipped.color);
   const gradient = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * .2, width / 2, height / 2, Math.max(width, height) * .72); gradient.addColorStop(0, "rgb(0 0 0 / 0%)"); gradient.addColorStop(.68, "rgb(0 4 2 / 20%)"); gradient.addColorStop(1, "rgb(0 4 2 / 70%)"); ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
-  if (game.role === "runner" || performance.now() < game.scanUntil) drawExitGuide(width, height);
+  if (game.role === "runner" || performance.now() < game.scanUntil || performance.now() < game.scentUntil) drawExitGuide(width, height);
   if (performance.now() < game.mapUntil) drawMiniMap(width, height);
 }
 
@@ -600,21 +608,91 @@ async function finishGame(result) {
   els.resultScore.textContent = `+${score.toLocaleString("ko-KR")}`; els.resultPoints.textContent = `지갑 +${points.toLocaleString("ko-KR")}P`; showDialog(els.resultDialog);
 }
 
+function affectAi(role, field, until, radius = Infinity) {
+  game.ais.filter((actor) => actor.active && actor.role === role && Math.hypot(actor.x - game.player.x, actor.y - game.player.y) < radius).forEach((actor) => { actor[field] = Math.max(actor[field] || 0, until); });
+}
+
+function dashPlayer(distance, target = null) {
+  let dx = game.input.x + (game.keys.has("ArrowRight") || game.keys.has("d") ? 1 : 0) - (game.keys.has("ArrowLeft") || game.keys.has("a") ? 1 : 0);
+  let dy = game.input.y + (game.keys.has("ArrowDown") || game.keys.has("s") ? 1 : 0) - (game.keys.has("ArrowUp") || game.keys.has("w") ? 1 : 0);
+  if (target) { dx = target.x - game.player.x; dy = target.y - game.player.y; }
+  if (!dx && !dy) { const guide = game.role === "runner" ? game.exit : opposingActors("tagger")[0]; dx = (guide?.x || game.player.x + 1) - game.player.x; dy = (guide?.y || game.player.y) - game.player.y; }
+  const length = Math.hypot(dx, dy) || 1; const steps = Math.ceil(distance / 8);
+  for (let step = 0; step < steps; step += 1) moveActor(game.player, dx / length * distance / steps, dy / length * distance / steps);
+}
+
+function safeWarp() {
+  const threats = opposingActors("runner").filter((actor) => actor.role === "tagger");
+  const candidates = game.floors.filter((_, index) => index % 5 === 0).map(([x, y]) => cellCenter(x, y));
+  const target = candidates.reduce((best, point) => {
+    const safety = threats.length ? Math.min(...threats.map((actor) => Math.hypot(point.x - actor.x, point.y - actor.y))) : Math.hypot(point.x - game.player.x, point.y - game.player.y);
+    return safety > best.safety ? { point, safety } : best;
+  }, { point: candidates[0] || game.player, safety: -1 }).point;
+  game.player.x = target.x; game.player.y = target.y;
+}
+
 function useSkill() {
-  const skill = economy.equipped[game.role]; if (!skill || game.skillUsed || !game.running) return;
-  const now = performance.now(); game.skillUsed = true; els.skillCount.textContent = "0"; els.skillButton.disabled = true;
-  if (skill === "runner-shield") { game.shieldActive = true; setTimeout(() => { game.shieldActive = false; }, 8000); announce("8초 세이프 실드 활성화!"); }
-  if (skill === "runner-smoke") { game.ais.filter((actor) => actor.role === "tagger" && Math.hypot(actor.x - game.player.x, actor.y - game.player.y) < 330).forEach((actor) => { actor.stunnedUntil = now + 3000; }); room?.send({ kind: "skill", sender: room.id, skill, x: game.player.x, y: game.player.y }); announce("연막탄! 가까운 술래가 멈췄어요."); }
-  if (skill === "runner-compass") { game.mapUntil = now + 6000; announce("출구 나침반이 전체 지도를 밝혀요!"); }
-  if (skill === "tagger-scan") { game.mapUntil = now + 5000; game.scanUntil = now + 5000; announce("모든 도망자 위치를 스캔합니다!"); }
-  if (skill === "tagger-net") { game.ais.filter((actor) => actor.role === "runner" && Math.hypot(actor.x - game.player.x, actor.y - game.player.y) < 360).forEach((actor) => { actor.slowUntil = now + 4000; }); room?.send({ kind: "skill", sender: room.id, skill, x: game.player.x, y: game.player.y }); announce("점착 그물! 가까운 도망자가 느려집니다."); }
-  if (skill === "tagger-rush") { game.boostUntil = now + 2000; announce("헌터 러시!"); }
+  const skillId = economy.equipped[game.role]; const product = PRODUCT_BY_ID[skillId];
+  if (!product || product.type !== game.role || game.skillUsed || !game.running) return;
+  const now = performance.now();
+  if (now < game.skillLockedUntil) return announce(`EMP 봉인 ${Math.ceil((game.skillLockedUntil - now) / 1000)}초 남음`);
+  game.skillUsed = true; els.skillCount.textContent = "0"; els.skillButton.disabled = true;
+  const until = now + (product.duration || 0); const nearestRunner = opposingActors("tagger").filter((actor) => actor.role === "runner").sort((a, b) => Math.hypot(a.x - game.player.x, a.y - game.player.y) - Math.hypot(b.x - game.player.x, b.y - game.player.y))[0];
+
+  switch (product.effect) {
+    case "shield": game.shieldActive = true; game.shieldCharges = 1; game.shieldUntil = until; break;
+    case "smoke": affectAi("tagger", "stunnedUntil", until, product.radius); break;
+    case "compass": game.mapUntil = until; break;
+    case "phase": game.invulnerableUntil = until; break;
+    case "blink": dashPlayer(product.distance); break;
+    case "speed": case "tagger-speed": game.boostUntil = until; break;
+    case "camouflage": game.camouflageUntil = until; break;
+    case "rewind": { const point = [...game.playerHistory].reverse().find((item) => now - item.at >= product.seconds * 1000); if (point) { game.player.x = point.x; game.player.y = point.y; } break; }
+    case "freeze-taggers": affectAi("tagger", "stunnedUntil", until); break;
+    case "double-shield": game.shieldActive = true; game.shieldCharges = 2; game.shieldUntil = until; break;
+    case "safe-warp": safeWarp(); break;
+    case "radar": game.mapUntil = until; game.scanUntil = until; break;
+    case "jam-taggers": affectAi("tagger", "slowUntil", until); break;
+    case "add-time": game.startedAt -= product.seconds * 1000; break;
+    case "map-charge": game.mapUses += product.amount; els.mapCount.textContent = String(game.mapUses); break;
+    case "boost-runners": affectAi("runner", "boostUntil", until); game.boostUntil = until; break;
+    case "decoy": game.decoy = { x: game.player.x, y: game.player.y, radius: 16, role: "runner", active: true, until }; game.camouflageUntil = until; dashPlayer(100); break;
+    case "ghost": game.boostUntil = until; game.invulnerableUntil = until; break;
+    case "lucky": { const roll = Math.floor(Math.random() * 3); if (roll === 0) { game.shieldCharges = 1; game.shieldUntil = now + 8000; } else if (roll === 1) game.boostUntil = now + 5000; else { game.mapUntil = now + 7000; game.scanUntil = game.mapUntil; } break; }
+    case "guardian": game.guardianReady = true; break;
+    case "scan": game.mapUntil = until; game.scanUntil = until; break;
+    case "net": affectAi("runner", "slowUntil", until, product.radius); break;
+    case "freeze-runners": affectAi("runner", "stunnedUntil", until, product.radius); break;
+    case "scent": case "sonar": game.scentUntil = until; game.scanUntil = until; break;
+    case "skill-lock": break;
+    case "hook": if (nearestRunner) dashPlayer(game.tile * 4, nearestRunner); break;
+    case "trap": if (nearestRunner) nearestRunner.slowUntil = until; break;
+    case "steal-time": game.startedAt += product.seconds * 1000; break;
+    case "shockwave": affectAi("runner", "stunnedUntil", until); break;
+    case "map-lock": break;
+    case "exit-lock": game.exitLockedUntil = until; break;
+    case "boost-taggers": game.aiTaggerBoostUntil = until; break;
+    case "mark": game.markedUntil = until; game.scanUntil = until; break;
+    case "pull": game.ais.filter((actor) => actor.active && actor.role === "runner" && Math.hypot(actor.x - game.player.x, actor.y - game.player.y) < product.radius).forEach((actor) => { const dx = game.player.x - actor.x; const dy = game.player.y - actor.y; const length = Math.hypot(dx, dy) || 1; moveActor(actor, dx / length * product.distance, dy / length * product.distance); }); break;
+    case "overclock": game.boostUntil = until; game.mapUntil = until; game.scanUntil = until; break;
+  }
+  room?.send({ kind: "skill", sender: room.id, skill: product.id, effect: product.effect, duration: product.duration || 0, radius: product.radius || Infinity, distance: product.distance || 0, seconds: product.seconds || 0, x: game.player.x, y: game.player.y });
+  announce(`${product.name} 발동! ${product.description}`);
 }
 
 function receiveSkill(event) {
-  const now = performance.now(); const distance = Math.hypot(event.x - game.player.x, event.y - game.player.y);
-  if (event.skill === "runner-smoke" && game.role === "tagger" && distance < 330) { game.playerStunnedUntil = now + 3000; announce("연막에 갇혀 3초간 움직일 수 없어요!"); }
-  if (event.skill === "tagger-net" && game.role === "runner" && distance < 360) { game.playerSlowUntil = now + 4000; announce("그물에 걸려 4초간 느려졌어요!"); }
+  const now = performance.now(); const until = now + Number(event.duration || 0); const distance = Math.hypot(event.x - game.player.x, event.y - game.player.y); const nearby = distance < Number(event.radius || Infinity);
+  if (game.role === "tagger" && ["smoke", "freeze-taggers"].includes(event.effect) && nearby) game.playerStunnedUntil = until;
+  if (game.role === "tagger" && event.effect === "jam-taggers") game.playerSlowUntil = until;
+  if (game.role === "runner" && ["net", "trap"].includes(event.effect) && nearby) game.playerSlowUntil = until;
+  if (game.role === "runner" && ["freeze-runners", "shockwave"].includes(event.effect) && nearby) game.playerStunnedUntil = until;
+  if (game.role === "runner" && event.effect === "skill-lock") game.skillLockedUntil = until;
+  if (game.role === "runner" && event.effect === "map-lock") { game.mapLockedUntil = until; game.mapUntil = 0; }
+  if (game.role === "runner" && event.effect === "exit-lock") game.exitLockedUntil = until;
+  if (game.role === "runner" && event.effect === "steal-time") game.startedAt += Number(event.seconds || 0) * 1000;
+  if (game.role === "runner" && event.effect === "pull" && nearby) { const dx = event.x - game.player.x; const dy = event.y - game.player.y; const length = Math.hypot(dx, dy) || 1; moveActor(game.player, dx / length * Number(event.distance || 0), dy / length * Number(event.distance || 0)); }
+  if (game.role === "runner" && event.effect === "boost-runners") game.boostUntil = until;
+  announce(`${SKILL_NAMES[event.skill] || "상대 스킬"}의 효과가 적용됐어요!`);
 }
 
 function resizeCanvas() { const ratio = Math.min(window.devicePixelRatio || 1, 2); const rect = els.gameCanvas.getBoundingClientRect(); els.gameCanvas.width = Math.max(1, Math.round(rect.width * ratio)); els.gameCanvas.height = Math.max(1, Math.round(rect.height * ratio)); }
@@ -634,9 +712,9 @@ els.leaveRoomButton.addEventListener("click", leaveRoom); els.copyRoomButton.add
 els.profileButton.addEventListener("click", openProfile); els.navProfileButton.addEventListener("click", openProfile); els.profileForm.addEventListener("submit", saveProfile);
 els.avatarInput.addEventListener("change", async () => { const file = els.avatarInput.files?.[0]; if (!file) return; try { pendingAvatarFile = file; setAvatar(els.profilePreview, els.profileInitial, await resizeAvatar(file), els.nicknameInput.value || profile.nickname); els.profileMessage.textContent = "이미지를 선택했어요. 저장 버튼을 눌러 완료하세요."; } catch (error) { els.profileMessage.textContent = error.message; } });
 els.emailLinkButton.addEventListener("click", async () => { if (!cloud.user) return toast("관리자가 클라우드를 연결한 뒤 사용할 수 있어요."); const email = els.emailInput.value.trim(); if (!email) return toast("이메일을 입력해 주세요."); els.emailLinkButton.disabled = true; try { await cloud.sendMagicLink(email); els.profileMessage.textContent = "인증 메일을 보냈어요. 메일의 링크를 열어 주세요."; } catch (error) { els.profileMessage.textContent = error.message || "인증 메일을 보내지 못했어요."; } finally { els.emailLinkButton.disabled = false; } });
-els.walletButton.addEventListener("click", () => openShop()); els.openShopButton.addEventListener("click", () => openShop()); els.navShopButton.addEventListener("click", () => openShop()); document.querySelectorAll("[data-shop-tab]").forEach((button) => button.addEventListener("click", () => { shopTab = button.dataset.shopTab; renderShop(); }));
+els.walletButton.addEventListener("click", () => openShop()); els.openShopButton.addEventListener("click", () => openShop()); els.navShopButton.addEventListener("click", () => openShop()); document.querySelectorAll("[data-shop-tab]").forEach((button) => button.addEventListener("click", () => { shopTab = button.dataset.shopTab; renderShop(); })); els.shopSearchInput.addEventListener("input", renderShop);
 els.refreshRankingButton.addEventListener("click", renderRanking); els.leaveGameButton.addEventListener("click", () => { if (game.running) finishGame("left"); else hideGame(); }); els.resultHomeButton.addEventListener("click", () => { closeDialog(els.resultDialog); hideGame(); }); els.playAgainButton.addEventListener("click", () => { const setup = structuredClone(lastSetup); setup.seed = `${setup.mode}-${setup.mapId}-${Date.now()}-${crypto.randomUUID()}`; startGame(setup); });
-els.mapButton.addEventListener("click", () => { if (!game.running || game.mapUses <= 0) return; game.mapUses -= 1; game.mapUntil = performance.now() + 3500; els.mapCount.textContent = String(game.mapUses); announce("전체 미로와 출구를 3.5초 동안 표시합니다!"); }); els.skillButton.addEventListener("click", useSkill);
+els.mapButton.addEventListener("click", () => { const now = performance.now(); if (!game.running || game.mapUses <= 0) return; if (now < game.mapLockedUntil) return announce(`블랙아웃 ${Math.ceil((game.mapLockedUntil - now) / 1000)}초 남음`); game.mapUses -= 1; game.mapUntil = now + 3500; els.mapCount.textContent = String(game.mapUses); announce("전체 미로와 출구를 3.5초 동안 표시합니다!"); }); els.skillButton.addEventListener("click", useSkill);
 els.boostButton.addEventListener("click", () => { const now = performance.now(); if (now < game.boostReadyAt) return announce("질주가 충전 중이에요."); game.boostUntil = now + 900; game.boostReadyAt = now + 4200; announce("질주!"); });
 els.touchStick.addEventListener("pointerdown", (event) => { els.touchStick.setPointerCapture(event.pointerId); setStick(event.clientX, event.clientY); }); els.touchStick.addEventListener("pointermove", (event) => { if (els.touchStick.hasPointerCapture(event.pointerId)) setStick(event.clientX, event.clientY); }); els.touchStick.addEventListener("pointerup", resetStick); els.touchStick.addEventListener("pointercancel", resetStick);
 window.addEventListener("keydown", (event) => { game.keys.add(event.key); if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); }); window.addEventListener("keyup", (event) => game.keys.delete(event.key)); window.addEventListener("resize", resizeCanvas); document.addEventListener("visibilitychange", () => { if (document.hidden && game.running) game.lastFrame = performance.now(); }); document.querySelectorAll("[data-close-dialog]").forEach((button) => button.addEventListener("click", () => closeDialog(button.closest("dialog"))));
