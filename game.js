@@ -406,7 +406,16 @@ function buildMaze(seedText) {
 function cellCenter(cellX, cellY) { return { x: (cellX + .5) * game.tile, y: (cellY + .5) * game.tile }; }
 function isWallAt(x, y) { const col = Math.floor(x / game.tile); const row = Math.floor(y / game.tile); return row < 0 || col < 0 || row >= game.rows || col >= game.cols || game.maze[row][col] === 1; }
 function canMove(x, y, radius) { const inset = radius * .72; return !isWallAt(x - inset, y - inset) && !isWallAt(x + inset, y - inset) && !isWallAt(x - inset, y + inset) && !isWallAt(x + inset, y + inset); }
-function moveActor(actor, dx, dy) { if (canMove(actor.x + dx, actor.y, actor.radius)) actor.x += dx; if (canMove(actor.x, actor.y + dy, actor.radius)) actor.y += dy; }
+function moveActor(actor, dx, dy) {
+  const beforeX = actor.x; const beforeY = actor.y;
+  if (canMove(actor.x + dx, actor.y, actor.radius)) actor.x += dx;
+  if (canMove(actor.x, actor.y + dy, actor.radius)) actor.y += dy;
+  const movedX = actor.x - beforeX; const movedY = actor.y - beforeY; const distance = Math.hypot(movedX, movedY);
+  if (distance > .05) {
+    actor.facingX = movedX / distance; actor.facingY = movedY / distance;
+    actor.stride = (actor.stride || 0) + distance * .19; actor.lastMovedAt = performance.now();
+  }
+}
 
 function findPath(from, to) {
   const start = [Math.floor(from.x / game.tile), Math.floor(from.y / game.tile)]; const goal = [Math.floor(to.x / game.tile), Math.floor(to.y / game.tile)];
@@ -446,8 +455,8 @@ function startGame(setup) {
   const positions = chooseSpawns(setup.roster);
   const ownId = setup.mode === "room" ? room?.id : deviceId;
   const own = setup.roster.find((member) => member.id === ownId) || setup.roster.find((member) => !member.ai) || setup.roster[0];
-  game.role = own.role; game.player = { ...positions.get(own.id), radius: 16, active: true, role: own.role };
-  game.ais = setup.roster.filter((member) => member.ai).map((member) => ({ ...member, ...positions.get(member.id), radius: member.role === "tagger" ? 18 : 16, active: true, path: [], pathAt: 0, stunnedUntil: 0, slowUntil: 0 }));
+  game.role = own.role; game.player = { ...positions.get(own.id), radius: 16, active: true, role: own.role, facingX: 0, facingY: 1, stride: 0, lastMovedAt: 0 };
+  game.ais = setup.roster.filter((member) => member.ai).map((member) => ({ ...member, ...positions.get(member.id), radius: member.role === "tagger" ? 18 : 16, active: true, path: [], pathAt: 0, stunnedUntil: 0, slowUntil: 0, facingX: 0, facingY: 1, stride: 0, lastMovedAt: 0 }));
   game.remote.clear(); game.startedAt = performance.now(); game.lastFrame = game.startedAt; game.safeUntil = game.startedAt + 5000; game.boostUntil = 0; game.boostReadyAt = 0; game.playerStunnedUntil = 0; game.playerSlowUntil = 0; game.mapUntil = 0; game.running = true;
   els.gameRole.textContent = game.role === "tagger" ? "술래" : "도망자"; els.gameRole.style.color = game.role === "tagger" ? "var(--coral)" : "var(--lime)";
   els.mapCount.textContent = String(game.mapUses); els.roomBadge.hidden = setup.mode !== "room"; els.roomCodeBadge.textContent = roomCode; els.roomPlayerCount.textContent = `${setup.roster.length}명`;
@@ -460,7 +469,8 @@ function updateRemotePlayers(players) { const valid = new Set(players.map((item)
 function receiveRemoteMove(event) {
   if (!game.running || event.sender === room?.id) return;
   const current = game.remote.get(event.sender) || {};
-  game.remote.set(event.sender, { ...current, x: event.x, y: event.y, role: event.role, nickname: event.nickname, color: event.color, paintId: event.paintId || "", avatarUrl: event.avatarUrl, active: event.active, seen: performance.now() });
+  const movedX = event.x - (current.x ?? event.x); const movedY = event.y - (current.y ?? event.y); const distance = Math.hypot(movedX, movedY);
+  game.remote.set(event.sender, { ...current, x: event.x, y: event.y, role: event.role, nickname: event.nickname, color: event.color, paintId: event.paintId || "", avatarUrl: event.avatarUrl, active: event.active, seen: performance.now(), facingX: distance > .05 ? movedX / distance : current.facingX || 0, facingY: distance > .05 ? movedY / distance : current.facingY || 1, stride: (current.stride || 0) + distance * .19, lastMovedAt: distance > .05 ? performance.now() : current.lastMovedAt || 0 });
   if (!isRoomHost && event.ai) for (const snapshot of event.ai) {
     const actor = game.ais.find((item) => item.id === snapshot.id);
     if (actor) Object.assign(actor, snapshot);
@@ -529,6 +539,7 @@ function updateGame(delta, now) {
 
 function drawRoundedRect(x, y, width, height, radius) { ctx.beginPath(); ctx.roundRect(x, y, width, height, radius); }
 const imageCache = new Map();
+const reduceGameMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function imageFor(url) { if (!imageCache.has(url)) { const image = new Image(); image.crossOrigin = "anonymous"; image.src = url; imageCache.set(url, image); } return imageCache.get(url); }
 
 function canvasPaint(product, fallback) {
@@ -540,17 +551,54 @@ function canvasPaint(product, fallback) {
   return gradient;
 }
 
-function drawCharacter(actor, color, isTagger, avatarUrl, name, paintId = "") {
-  const x = actor.x - game.camera.x; const y = actor.y - game.camera.y; ctx.save(); ctx.translate(x, y); ctx.globalAlpha = actor.active === false ? .2 : 1;
-  const equippedPaint = PRODUCT_BY_ID[paintId]; ctx.shadowColor = equippedPaint?.style === "neon" ? equippedPaint.colors[0] : "rgb(0 0 0 / 45%)"; ctx.shadowBlur = equippedPaint ? 20 : 16; ctx.shadowOffsetY = equippedPaint ? 0 : 8; ctx.fillStyle = canvasPaint(equippedPaint, color); drawRoundedRect(-16, -15, 32, 38, 13); ctx.fill(); ctx.shadowColor = "transparent";
-  ctx.fillStyle = isTagger ? "#ff6b74" : "#f1f6ed"; ctx.beginPath(); ctx.arc(0, -18, 15, 0, Math.PI * 2); ctx.fill();
+function drawCharacter(actor, color, isTagger, avatarUrl, name, paintId = "", isLocal = false) {
+  const now = performance.now(); const moving = now - (actor.lastMovedAt || 0) < 150; const motion = reduceGameMotion.matches ? 0 : moving ? 1 : 0;
+  const stride = Math.sin(actor.stride || 0) * motion; const bounce = -Math.abs(Math.cos(actor.stride || 0)) * 2.2 * motion; const facingX = actor.facingX || 0; const facingY = actor.facingY ?? 1;
+  const boosted = isLocal ? now < game.boostUntil : now < (actor.boostUntil || 0); const stunned = isLocal ? now < game.playerStunnedUntil : now < (actor.stunnedUntil || 0); const slowed = isLocal ? now < game.playerSlowUntil : now < (actor.slowUntil || 0);
+  const shielded = isLocal && game.shieldCharges > 0 && now < game.shieldUntil; const invulnerable = isLocal && now < game.invulnerableUntil; const hidden = isLocal && now < game.camouflageUntil;
+  const equippedPaint = PRODUCT_BY_ID[paintId]; const roleColor = isTagger ? "#ff6b74" : "#a7f432"; const x = actor.x - game.camera.x; const y = actor.y - game.camera.y;
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = actor.active === false ? .2 : hidden ? .55 : 1;
+
+  ctx.fillStyle = "rgb(0 0 0 / 42%)"; ctx.beginPath(); ctx.ellipse(facingX * -2, 25, moving ? 17 : 15, moving ? 7 : 6, 0, 0, Math.PI * 2); ctx.fill();
+  if (boosted && motion) {
+    ctx.strokeStyle = `${roleColor}aa`; ctx.lineCap = "round";
+    for (let index = 0; index < 3; index += 1) { ctx.globalAlpha = .55 - index * .14; ctx.lineWidth = 4 - index; ctx.beginPath(); ctx.moveTo(-facingX * (21 + index * 8) - facingY * 7, -facingY * (21 + index * 8) + facingX * 7); ctx.lineTo(-facingX * (36 + index * 10) - facingY * 7, -facingY * (36 + index * 10) + facingX * 7); ctx.stroke(); }
+    ctx.globalAlpha = hidden ? .55 : 1;
+  }
+  if (isLocal) { ctx.fillStyle = roleColor; ctx.beginPath(); ctx.moveTo(0, -52 + bounce); ctx.lineTo(-6, -43 + bounce); ctx.lineTo(6, -43 + bounce); ctx.closePath(); ctx.fill(); }
+
+  ctx.translate(0, bounce); ctx.rotate(facingX * .09 + stride * .018);
+  const bodyPaint = canvasPaint(equippedPaint, color);
+  if (!isTagger) {
+    ctx.strokeStyle = roleColor; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-9, -24); ctx.quadraticCurveTo(-20 - facingX * 5, -22 - facingY * 5, -25 - facingX * 12, -14 - facingY * 8 + stride * 3); ctx.stroke();
+    ctx.fillStyle = roleColor; ctx.beginPath(); ctx.moveTo(-11, -27); ctx.lineTo(11, -27); ctx.lineTo(9, -22); ctx.lineTo(-9, -22); ctx.closePath(); ctx.fill();
+  }
+
+  ctx.strokeStyle = bodyPaint; ctx.lineCap = "round"; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(-8, 9); ctx.lineTo(-9 - stride * 5, 26 - Math.abs(stride) * 2); ctx.moveTo(8, 9); ctx.lineTo(9 + stride * 5, 26 - Math.abs(stride) * 2); ctx.stroke();
+  ctx.strokeStyle = "#09130d"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-13 - stride * 5, 27 - Math.abs(stride) * 2); ctx.lineTo(-7 - stride * 5, 27 - Math.abs(stride) * 2); ctx.moveTo(7 + stride * 5, 27 - Math.abs(stride) * 2); ctx.lineTo(13 + stride * 5, 27 - Math.abs(stride) * 2); ctx.stroke();
+
+  ctx.strokeStyle = bodyPaint; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-11, -8); ctx.lineTo(-17 - stride * 4, 8 + stride * 3); ctx.moveTo(11, -8); ctx.lineTo(17 + stride * 4, 8 - stride * 3); ctx.stroke();
+  ctx.shadowColor = equippedPaint?.style === "neon" ? equippedPaint.colors[0] : "rgb(0 0 0 / 45%)"; ctx.shadowBlur = equippedPaint ? 19 : 12; ctx.shadowOffsetY = equippedPaint ? 0 : 5; ctx.fillStyle = bodyPaint; drawRoundedRect(-15, -14, 30, 34, 11); ctx.fill(); ctx.shadowColor = "transparent";
+  ctx.fillStyle = "rgb(255 255 255 / 18%)"; drawRoundedRect(-10, -10, 6, 23, 3); ctx.fill();
+  ctx.fillStyle = "rgb(2 10 5 / 62%)"; ctx.beginPath(); ctx.arc(0, 5, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "900 8px Nunito"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(isTagger ? "T" : "R", 0, 5.5);
+
+  ctx.fillStyle = isTagger ? "#ffe5e7" : "#f4f8ef"; ctx.strokeStyle = roleColor; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -20, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   const image = avatarUrl ? imageFor(avatarUrl) : null;
-  if (image?.complete && image.naturalWidth) { ctx.save(); ctx.beginPath(); ctx.arc(0, -18, 12, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(image, -12, -30, 24, 24); ctx.restore(); }
-  else { ctx.fillStyle = isTagger ? "#4a151a" : "#122016"; ctx.font = "900 9px Nunito"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(initials(name), 0, -18); }
-  if (isTagger) { ctx.strokeStyle = "#ffd4d7"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -18, 20, -.1, Math.PI * 1.1); ctx.stroke(); }
-  if (equippedPaint?.style === "sparkle" || equippedPaint?.style === "rainbow") { ctx.fillStyle = "#fff"; for (let index = 0; index < 4; index += 1) { const angle = performance.now() / 600 + index * 1.7; ctx.globalAlpha = .45 + index * .12; ctx.beginPath(); ctx.arc(Math.cos(angle) * (19 + index), Math.sin(angle) * (24 + index), index % 2 ? 1.7 : 1, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
-  if (actor.stunnedUntil > performance.now()) { ctx.fillStyle = "#66d9ff"; ctx.font = "900 10px Nunito"; ctx.fillText("STUN", 0, -43); }
+  if (image?.complete && image.naturalWidth) { ctx.save(); ctx.beginPath(); ctx.arc(0, -20, 13.5, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(image, -13.5, -33.5, 27, 27); ctx.restore(); }
+  else { ctx.fillStyle = isTagger ? "#54151c" : "#122016"; ctx.font = "900 10px Nunito"; ctx.fillText(initials(name), facingX * 1.5, -20 + facingY * 1.5); }
+
+  if (isTagger) {
+    ctx.strokeStyle = "#ff6b74"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-13, -26); ctx.quadraticCurveTo(0, -20 + facingY * 2, 13, -26); ctx.stroke();
+    ctx.fillStyle = "#ffd95c"; ctx.beginPath(); ctx.arc(-7 + facingX * 2, -23 + facingY * 2, 2, 0, Math.PI * 2); ctx.arc(7 + facingX * 2, -23 + facingY * 2, 2, 0, Math.PI * 2); ctx.fill();
+  }
+  if (equippedPaint?.style === "sparkle" || equippedPaint?.style === "rainbow") { ctx.fillStyle = "#fff"; for (let index = 0; index < 4; index += 1) { const angle = reduceGameMotion.matches ? index * 1.7 : now / 600 + index * 1.7; ctx.globalAlpha = .45 + index * .12; ctx.beginPath(); ctx.arc(Math.cos(angle) * (21 + index), Math.sin(angle) * (25 + index), index % 2 ? 1.7 : 1, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = hidden ? .55 : 1; }
   ctx.restore();
+
+  if (shielded || invulnerable) { ctx.save(); ctx.translate(x, y); const pulse = reduceGameMotion.matches ? 0 : Math.sin(now / 120) * 2; ctx.strokeStyle = shielded ? "#66d9ff" : "#f5ff89"; ctx.lineWidth = 3; ctx.globalAlpha = .65; ctx.beginPath(); ctx.arc(0, -3, 31 + pulse, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = .18; ctx.fillStyle = shielded ? "#66d9ff" : "#f5ff89"; ctx.beginPath(); ctx.arc(0, -3, 28 + pulse, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  if (stunned) { ctx.save(); ctx.translate(x, y); ctx.fillStyle = "#ffe46b"; ctx.font = "900 13px Nunito"; ctx.textAlign = "center"; for (let index = 0; index < 3; index += 1) { const angle = (reduceGameMotion.matches ? 0 : now / 350) + index * Math.PI * 2 / 3; ctx.fillText("✦", Math.cos(angle) * 22, -43 + Math.sin(angle) * 6); } ctx.restore(); }
+  if (slowed) { ctx.save(); ctx.translate(x, y); ctx.strokeStyle = "#7ddcff"; ctx.lineWidth = 2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.ellipse(0, 25, 20, 8, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  if (isLocal || avatarUrl) { ctx.save(); ctx.translate(x, y); const label = isLocal ? "나" : [...String(name || "친구")].slice(0, 6).join(""); ctx.font = "800 9px Nunito"; const width = Math.max(24, ctx.measureText(label).width + 12); ctx.fillStyle = "rgb(2 9 5 / 78%)"; drawRoundedRect(-width / 2, 34, width, 16, 8); ctx.fill(); ctx.fillStyle = "#f4f8ef"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, 0, 42); ctx.restore(); }
 }
 
 function drawExitGuide(width, height) {
@@ -574,7 +622,8 @@ function drawGame() {
   const width = els.gameCanvas.clientWidth; const height = els.gameCanvas.clientHeight;
   game.camera.x += (game.player.x - width / 2 - game.camera.x) * .12; game.camera.y += (game.player.y - height / 2 - game.camera.y) * .12;
   game.camera.x = Math.max(0, Math.min(game.camera.x, game.cols * game.tile - width)); game.camera.y = Math.max(0, Math.min(game.camera.y, game.rows * game.tile - height));
-  ctx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0); ctx.fillStyle = "#06110b"; ctx.fillRect(0, 0, width, height);
+  const scaleX = els.gameCanvas.width / Math.max(1, width); const scaleY = els.gameCanvas.height / Math.max(1, height);
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0); ctx.fillStyle = "#06110b"; ctx.fillRect(0, 0, width, height);
   const startCol = Math.max(0, Math.floor(game.camera.x / game.tile) - 1); const endCol = Math.min(game.cols, Math.ceil((game.camera.x + width) / game.tile) + 1); const startRow = Math.max(0, Math.floor(game.camera.y / game.tile) - 1); const endRow = Math.min(game.rows, Math.ceil((game.camera.y + height) / game.tile) + 1);
   for (let row = startRow; row < endRow; row += 1) for (let col = startCol; col < endCol; col += 1) {
     const x = col * game.tile - game.camera.x; const y = row * game.tile - game.camera.y;
@@ -586,7 +635,7 @@ function drawGame() {
   game.ais.filter((actor) => actor.active).forEach((actor) => drawCharacter(actor, actor.color, actor.role === "tagger", "", actor.nickname, actor.paintId));
   for (const remote of game.remote.values()) if (remote.active !== false) drawCharacter(remote, remote.color || FREE_COLORS[1], remote.role === "tagger", remote.avatarUrl, remote.nickname, remote.paintId);
   if (game.decoy && performance.now() < game.decoy.until) { ctx.globalAlpha = .45; drawCharacter(game.decoy, profile.color, false, "", "분신", economy.equipped.color); ctx.globalAlpha = 1; }
-  drawCharacter(game.player, profile.color, game.role === "tagger", profile.avatarUrl, profile.nickname, economy.equipped.color);
+  drawCharacter(game.player, profile.color, game.role === "tagger", profile.avatarUrl, profile.nickname, economy.equipped.color, true);
   const gradient = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * .2, width / 2, height / 2, Math.max(width, height) * .72); gradient.addColorStop(0, "rgb(0 0 0 / 0%)"); gradient.addColorStop(.68, "rgb(0 4 2 / 20%)"); gradient.addColorStop(1, "rgb(0 4 2 / 70%)"); ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
   if (game.role === "runner" || performance.now() < game.scanUntil || performance.now() < game.scentUntil) drawExitGuide(width, height);
   if (performance.now() < game.mapUntil) drawMiniMap(width, height);
@@ -695,7 +744,12 @@ function receiveSkill(event) {
   announce(`${SKILL_NAMES[event.skill] || "상대 스킬"}의 효과가 적용됐어요!`);
 }
 
-function resizeCanvas() { const ratio = Math.min(window.devicePixelRatio || 1, 2); const rect = els.gameCanvas.getBoundingClientRect(); els.gameCanvas.width = Math.max(1, Math.round(rect.width * ratio)); els.gameCanvas.height = Math.max(1, Math.round(rect.height * ratio)); }
+function resizeCanvas() {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2); const rect = els.gameCanvas.getBoundingClientRect();
+  const width = Math.max(1, Math.round(rect.width * ratio)); const height = Math.max(1, Math.round(rect.height * ratio));
+  if (els.gameCanvas.width !== width) els.gameCanvas.width = width;
+  if (els.gameCanvas.height !== height) els.gameCanvas.height = height;
+}
 function setStick(clientX, clientY) { const rect = els.touchStick.getBoundingClientRect(); const centerX = rect.left + rect.width / 2; const centerY = rect.top + rect.height / 2; const max = rect.width * .32; let dx = clientX - centerX; let dy = clientY - centerY; const distance = Math.hypot(dx, dy); if (distance > max) { dx = dx / distance * max; dy = dy / distance * max; } game.input.x = dx / max; game.input.y = dy / max; els.touchKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; }
 function resetStick() { game.input.x = 0; game.input.y = 0; els.touchKnob.style.transform = "translate(-50%, -50%)"; }
 function shareData(title, text, url = location.href) { if (navigator.share) return navigator.share({ title, text, url }).catch(() => {}); return navigator.clipboard.writeText(`${text} ${url}`).then(() => toast("공유 내용을 복사했어요.")); }
@@ -717,7 +771,7 @@ els.refreshRankingButton.addEventListener("click", renderRanking); els.leaveGame
 els.mapButton.addEventListener("click", () => { const now = performance.now(); if (!game.running || game.mapUses <= 0) return; if (now < game.mapLockedUntil) return announce(`블랙아웃 ${Math.ceil((game.mapLockedUntil - now) / 1000)}초 남음`); game.mapUses -= 1; game.mapUntil = now + 3500; els.mapCount.textContent = String(game.mapUses); announce("전체 미로와 출구를 3.5초 동안 표시합니다!"); }); els.skillButton.addEventListener("click", useSkill);
 els.boostButton.addEventListener("click", () => { const now = performance.now(); if (now < game.boostReadyAt) return announce("질주가 충전 중이에요."); game.boostUntil = now + 900; game.boostReadyAt = now + 4200; announce("질주!"); });
 els.touchStick.addEventListener("pointerdown", (event) => { els.touchStick.setPointerCapture(event.pointerId); setStick(event.clientX, event.clientY); }); els.touchStick.addEventListener("pointermove", (event) => { if (els.touchStick.hasPointerCapture(event.pointerId)) setStick(event.clientX, event.clientY); }); els.touchStick.addEventListener("pointerup", resetStick); els.touchStick.addEventListener("pointercancel", resetStick);
-window.addEventListener("keydown", (event) => { game.keys.add(event.key); if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); }); window.addEventListener("keyup", (event) => game.keys.delete(event.key)); window.addEventListener("resize", resizeCanvas); document.addEventListener("visibilitychange", () => { if (document.hidden && game.running) game.lastFrame = performance.now(); }); document.querySelectorAll("[data-close-dialog]").forEach((button) => button.addEventListener("click", () => closeDialog(button.closest("dialog"))));
+window.addEventListener("keydown", (event) => { game.keys.add(event.key); if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); }); window.addEventListener("keyup", (event) => game.keys.delete(event.key)); window.addEventListener("resize", resizeCanvas); window.visualViewport?.addEventListener("resize", resizeCanvas); new ResizeObserver(resizeCanvas).observe(els.gameCanvas); document.addEventListener("visibilitychange", () => { if (document.hidden && game.running) game.lastFrame = performance.now(); }); document.querySelectorAll("[data-close-dialog]").forEach((button) => button.addEventListener("click", () => closeDialog(button.closest("dialog"))));
 window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); installPrompt = event; els.installButton.hidden = false; }); els.installButton.addEventListener("click", async () => { await installPrompt?.prompt(); installPrompt = null; els.installButton.hidden = true; });
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js").catch(() => {});
